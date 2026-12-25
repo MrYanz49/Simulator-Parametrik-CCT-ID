@@ -1,0 +1,158 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulator Kurva Parametrik CCT</title>
+<meta name="claude:search" content="Simulator command Minecraft Bedrock untuk menggambar kurva parametrik dengan satu armor stand. Ketik x(t) dan y(t), pilih bidang dan ukuran, lihat gambar 2D berkisi, lalu salin daftar command.">
+<style>
+:root{--bg:#f2f5f7;--pn:#fff;--ink:#17222b;--mut:#5b6b78;--ln:#d3dce3;--ac:#1f6f8b;--acx:#fff;--code:#eaf0f4;--pen:#c2326b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10161b;--pn:#182027;--ink:#e6edf2;--mut:#93a4b1;--ln:#2a3640;--ac:#5bb4d1;--acx:#0b1318;--code:#0f161b;--pen:#ff7fae;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10161b;--pn:#182027;--ink:#e6edf2;--mut:#93a4b1;--ln:#2a3640;--ac:#5bb4d1;--acx:#0b1318;--code:#0f161b;--pen:#ff7fae;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+header{padding:12px 16px;border-bottom:1px solid var(--ln)}h1{font-size:17px;margin:0}h2{font-size:14px;margin:0 0 8px}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;padding:14px;max-width:1300px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.pn{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:12px}
+label{display:block;margin:6px 0}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--code);border:1px solid var(--ln);border-radius:5px;padding:5px}
+textarea{font:12px/1.4 ui-monospace,monospace;resize:vertical}
+canvas{display:block;width:100%;max-width:640px;margin:auto;aspect-ratio:1}
+button{font:inherit;background:var(--ac);color:var(--acx);border:0;border-radius:5px;padding:4px 12px;margin:4px 6px 10px 0;cursor:pointer}
+summary{cursor:pointer;font-weight:600}
+</style>
+<header><h1>Simulator Kurva Parametrik CCT (1 armor stand)</h1></header>
+<main>
+<aside>
+<details class="pn"><summary>Cara pakai</summary><ol>
+<li>Tulis x(t) dan y(t), atau pilih contoh.</li>
+<li>Atur ukuran, bidang, dan titik pusat.</li>
+<li>Di game, jalankan command 1 sekali di tempat yang chunk-nya selalu termuat.</li>
+<li>Pasang command 2 di command block Repeat (Always Active), lalu command 3 di Chain (Always Active) yang menyambung.</li>
+</ol>
+<p><b>Apa itu t?</b> t adalah “jarum jam” yang menggambar kurva. Untuk tiap nilai t, rumusmu memberi satu titik (x, y). Saat t berjalan dari 0 sampai 2π (360°), titik-titik itu membentuk gambar. Di game, t diwakili arah hadap armor stand.</p>
+<p><b>Putaran t</b> adalah berapa kali 360° yang dibutuhkan sampai gambar kembali ke titik awal. Biasanya 1. Kalau ada pecahan seperti cos(13*t/3), isi 3.</p>
+<p><b>Apa itu Detail?</b> Rumusmu dipecah menjadi gelombang-gelombang. Detail adalah frekuensi gelombang tertinggi yang dipakai. Makin besar, makin mirip rumus aslinya, tetapi command bisa makin panjang. Naikkan kalau selisihnya besar.</p>
+<p><b>Fungsi yang bisa dipakai</b></p>
+<ul>
+<li>sin, cos, tan, asin, acos, atan (sudut dalam radian)</li>
+<li>sqrt (akar), abs (nilai mutlak), exp (e pangkat), log (logaritma natural)</li>
+<li>sign (tanda), floor (bulat ke bawah), min(a,b), max(a,b)</li>
+<li>pi, operator + − * /, kurung, dan ^ untuk pangkat</li>
+</ul>
+<p>Kali wajib ditulis: 2*t, bukan 2t. Fungsi yang melompat (floor, sign, tan) hasilnya kurang akurat.</p>
+</details>
+<div class="pn"><h2>Rumus</h2>
+<label>Contoh<select id="ex"></select></label>
+<label>x(t)<textarea id="fx" rows="2"></textarea></label>
+<label>y(t)<textarea id="fy" rows="2"></textarea></label>
+<label>Putaran t (×360°)<input id="n" type="number" min="1" max="20" value="1"></label>
+<label>Detail (1–30)<input id="N" type="number" min="1" max="30" value="16"></label></div>
+<div class="pn"><h2>Ukuran dan tempat</h2>
+<label>Ukuran: jarak terjauh dari pusat (blok, 1–100)<input id="sz" type="number" min="1" max="100" value="16"></label>
+<label>Bidang<select id="pl"><option value="XZ">Mendatar (X–Z)</option><option value="XY">Tegak menghadap utara/selatan (X–Y)</option><option value="ZY">Tegak menghadap timur/barat (Z–Y)</option></select></label>
+<label>Pusat X<input id="X" type="number" value="0"></label>
+<label>Pusat Y<input id="Y" type="number" value="100"></label>
+<label>Pusat Z<input id="Z" type="number" value="0"></label>
+<label>Digambar dengan<select id="m"><option value="particle minecraft:endrod ~~~">particle</option><option value="setblock ~~~ stone">block</option></select></label></div>
+</aside>
+<section>
+<div class="pn"><canvas id="c" width="800" height="800"></canvas><p id="msg" role="status"></p></div>
+<div class="pn"><h2>Daftar command</h2><div id="list"></div></div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i),f=Math.fround,D=Math.PI/180,BIG=100000,SEL='@e[type=armor_stand,name=parametric]';
+// bidang: PL[0] memetakan (x,y) ke titik mendatar, PL[1] cermin akhir, PL[2] membaca hasil (kanan, atas)
+const PL={XZ:[(x,y)=>[x,-y],null,(a,b,c)=>[a,-c],['X','Z',-1]],
+ XY:[(x,y)=>[-x,y],'rotated 0 -45',(a,b,c)=>[a,b],['X','Y',1]],
+ ZY:[(x,y)=>[y,-x],'rotated -90 -45',(a,b,c)=>[c,b],['Z','Y',1]]};
+function parse(s){
+  if(!/^[\d\s.+\-*\/^(),a-z]*$/i.test(s))throw'Ada karakter yang tidak dikenal di rumus.';
+  const g=Function('t','const{sin,cos,tan,asin,acos,atan,abs,sqrt,exp,log,sign,floor,min,max,PI:pi}=Math;return '+s.replace(/\^/g,'**'));
+  return t=>{const v=g(t);if(!Number.isFinite(v))throw'Rumus menghasilkan nilai tak hingga atau kosong pada suatu t.';return v};
+}
+function terms(P,n,N){
+  const M=720,S=[];for(let k=0;k<M;k++)S.push(P(2*Math.PI*n*k/M));
+  const T=[];for(let m=-N;m<=N;m++){let a=0,b=0;S.forEach(([u,v],k)=>{const w=-2*Math.PI*m*k/M;a+=u*Math.cos(w)-v*Math.sin(w);b+=u*Math.sin(w)+v*Math.cos(w)});
+    const A=Math.hypot(a,b)/M;if(A>.03)T.push([m,A,+(Math.atan2(b,a)/D-90).toFixed(4)])}
+  return T;
+}
+function build(T,pl,X,Y,Z,end){
+  if(!T.length)throw'Kurvanya kosong. Cek rumusnya.';
+  const back=[],add=([m,A,ph])=>m?`rotated as ${SEL} rotated ~${ph} ~ positioned ^^^${A.toFixed(4)}`:`rotated ${ph} 0 positioned ^^^${A.toFixed(4)}`;
+  const flip=rot=>`${rot} positioned ^^^${BIG} facing 0.0 ${Y} 0.0 positioned ^^^${2*BIG} ${rot} positioned ^^^${BIG}`;
+  const peel=()=>{T.filter(t=>t[0]===0||t[0]===1).forEach(t=>back.push(add(t)));T=T.filter(t=>t[0]!==0&&t[0]!==1)};
+  const mirror=st=>{back.push(flip(st?`rotated as ${SEL}`:'rotated 0 0'));T=T.map(([m,A,ph])=>[st?2-m:-m,A,-ph]);peel()};
+  peel();
+  while(T.some(t=>t[0]>1)){mirror(true);if(T.length)mirror(false)}
+  while(T.length){mirror(false);if(T.length)mirror(true)}
+  back.reverse();if(PL[pl][1])back.push(flip(PL[pl][1]));
+  return`/execute positioned 0.0 ${Y} 0.0 ${back.join(' ')} positioned ~${X} ~ ~${Z} run ${end}`;
+}
+// simulasi teks command (float32)
+function run(cmd,s){
+  const w=cmd.split(' run ')[0].replace(/@e\[[^\]]*\]/g,'S').split(' ').slice(1);let P=[0,0,0],y=0,p=0,i=0;
+  const co=(t,k)=>f(t[0]==='~'?P[k]+(+t.slice(1)||0):+t+(k!==1&&!t.includes('.')?.5:0));
+  while(i<w.length){const c=w[i++];
+    if(c==='positioned'&&w[i].startsWith('^^^')){const k=+w[i++].slice(3),h=k*Math.cos(p*D);P=[f(P[0]-h*Math.sin(y*D)),f(P[1]-k*Math.sin(p*D)),f(P[2]+h*Math.cos(y*D))]}
+    else if(c==='positioned'){P=[0,1,2].map(k=>co(w[i+k],k));i+=3}
+    else if(c==='facing'){const d=[0,1,2].map(k=>co(w[i+k],k)-P[k]);i+=3;y=f(Math.atan2(d[2],d[0])/D-90);p=f(-Math.atan2(d[1],Math.hypot(d[0],d[2]))/D)}
+    else if(w[i]==='as'){y=s;p=0;i+=2}
+    else{y=w[i][0]==='~'?f(y+ +w[i].slice(1)):+w[i];if(w[i+1]!=='~')p=+w[i+1];i+=2}
+  }
+  return P;
+}
+function generate(o){
+  const x=parse(o.fx),y=parse(o.fy);let far=0;
+  for(let i=0;i<=1440;i++){const t=2*Math.PI*o.n*i/1440;far=Math.max(far,Math.hypot(x(t),y(t)))}
+  if(!far)throw'Kurvanya hanya satu titik.';
+  const k=o.sz/far,X=t=>x(t)*k,Y=t=>y(t)*k,T=terms(t=>PL[o.pl][0](X(t),Y(t)),o.n,o.N);
+  const cmd=build(T,o.pl,o.X,o.Y,o.Z,o.m),pts=[];let err=0;
+  for(let i=0;i<=1440;i++){const s=i/4,t=o.n*s*D,P=run(cmd,s),q=PL[o.pl][2](P[0]-o.X,P[1]-o.Y,P[2]-o.Z);pts.push(q);err=Math.max(err,Math.hypot(q[0]-X(t),q[1]-Y(t)))}
+  return{cmd,pts,err,step:+(1.5/Math.max(1,...T.map(t=>Math.abs(t[0])))).toFixed(2)};
+}
+function grid(ctx,sz,names){
+  const css=getComputedStyle(document.documentElement),col=v=>css.getPropertyValue(v),half=sz*1.2,S=400/half;
+  const u=[1,2,5,10,20,25,50].find(u=>half/u<=12)||50;
+  ctx.clearRect(0,0,800,800);ctx.font='16px system-ui';ctx.fillStyle=col('--mut');
+  for(let v=-Math.floor(half/u)*u;v<=half;v+=u){
+    ctx.strokeStyle=v?col('--ln'):col('--ink');ctx.lineWidth=v?1:2;ctx.beginPath();
+    ctx.moveTo(400+v*S,0);ctx.lineTo(400+v*S,800);ctx.moveTo(0,400-v*S);ctx.lineTo(800,400-v*S);ctx.stroke();
+    if(v){ctx.fillText(v,400+v*S-8,418);ctx.fillText(v*names[2],406,400-v*S+5)}}
+  ctx.fillStyle=col('--ink');ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill();
+  const[H,V,s]=names,up=s>0?'+':'−',down=s>0?'−':'+';ctx.font='bold 18px system-ui';
+  ctx.fillText(H+'+',772,390);ctx.fillText(H+'−',6,390);ctx.fillText(V+up,410,20);ctx.fillText(V+down,410,792);
+  return{S,pen:col('--pen')};
+}
+function draw(){
+  const v=i=>$(i).value.trim()===''?NaN:+$(i).value,ctx=$('c').getContext('2d'),pl=$('pl').value,sz=v('sz');
+  const g=grid(ctx,sz>=1&&sz<=100?sz:16,PL[pl][3]);$('list').textContent='';
+  try{
+    const o={fx:$('fx').value,fy:$('fy').value,n:v('n'),N:v('N'),sz,pl,X:v('X'),Y:v('Y'),Z:v('Z'),m:$('m').value};
+    if(!(Number.isInteger(o.n)&&o.n>=1&&o.n<=20&&Number.isInteger(o.N)&&o.N>=1&&o.N<=30))throw'Putaran diisi 1–20 dan Detail 1–30.';
+    if(!(sz>=1&&sz<=100)||![o.X,o.Y,o.Z].every(Number.isFinite))throw'Ukuran diisi 1–100 dan pusat harus angka.';
+    const r=generate(o);
+    ctx.strokeStyle=g.pen;ctx.lineWidth=3;ctx.beginPath();r.pts.forEach(([a,b],i)=>ctx[i?'lineTo':'moveTo'](400+a*g.S,400-b*g.S));ctx.stroke();
+    $('msg').textContent=`Selisih terbesar ${r.err.toFixed(2)} blok${r.err>1?' (besar: naikkan Detail atau cek Putaran t)':''}. Satu gambar ${Math.round(360/r.step/20)} detik. Simulasi, belum diuji di game.`;
+    [['1. Pasang stand (sekali)','/summon armor_stand ~~~ ~~ none parametric'],
+     ['2. Repeat: pemutar t',`/execute as ${SEL} at @s run tp @s ~~~ ~${r.step} 0`],
+     [`3. Chain: penggambar (${r.cmd.length} karakter)`,r.cmd]].forEach(([name,text],i)=>{
+      const h=document.createElement('div'),t=document.createElement('textarea'),b=document.createElement('button');
+      h.textContent=name;t.readOnly=true;t.value=text;t.rows=i===2?6:1;b.textContent='Salin';
+      b.onclick=()=>{t.select();const ok=()=>b.textContent='Tersalin';
+        (navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(ok,()=>{try{document.execCommand('copy')&&ok()}catch(e){}})};
+      $('list').append(h,t,b)});
+  }catch(e){$('msg').textContent=String(e.message||e)}
+}
+const EX=[['Hati','16*sin(t)^3','13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t)',1],['Angka 8','sin(t)','0.5*sin(2*t)',1],['Mawar 5 kelopak','cos(5*t)*cos(t)','cos(5*t)*sin(t)',1],['Bintang lengkung','cos(t)^7','sin(t)^7',1],['Spirograf 16,3,6','13*cos(t)+6*cos(13*t/3)','13*sin(t)-6*sin(13*t/3)',3]];
+EX.forEach((e,i)=>$('ex').add(new Option(e[0],i)));
+const pick=()=>{const e=EX[$('ex').value];$('fx').value=e[1];$('fy').value=e[2];$('n').value=e[3];draw()};
+let wait;document.querySelectorAll('input,select,textarea').forEach(e=>e.oninput=()=>{clearTimeout(wait);wait=setTimeout(draw,300)});
+$('ex').oninput=pick;
+['n','N','sz'].forEach(i=>{const e=$(i);
+  e.onkeydown=k=>{if(k.key==='-'||k.key==='+'||k.key==='e')k.preventDefault()};
+  e.onchange=()=>{if(e.value!=='')e.value=Math.min(+e.max,Math.max(+e.min,+e.value));draw()};
+});
+new MutationObserver(draw).observe(document.documentElement,{attributes:true});
+matchMedia('(prefers-color-scheme:dark)').onchange=draw;
+pick();
+</script>
