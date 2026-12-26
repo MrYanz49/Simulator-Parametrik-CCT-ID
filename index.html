@@ -142,34 +142,7 @@
     cursor: pointer;
     font-weight: 600
   }
-
-  @media(min-width:861px) {
-
-    html,
-    body {
-      height: 100%;
-      overflow: hidden
-    }
-
-    body {
-      display: flex;
-      flex-direction: column
-    }
-
-    main {
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-      grid-template-rows: minmax(0, 1fr)
-    }
-
-    aside,
-    section {
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain
-    }
-  }
+@media(min-width:861px){html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column}main{flex:1;min-height:0;width:100%;grid-template-rows:minmax(0,1fr)}aside,section{min-height:0;overflow-y:auto;overscroll-behavior:contain}}
 </style>
 <header>
   <h1>Simulator Kurva Parametrik CCT </h1>
@@ -180,16 +153,18 @@
       <summary>Cara pakai</summary>
       <ol>
         <li>Tulis x(t) dan y(t), atau pilih contoh.</li>
+<li>Saat menjiplak: roda mouse atau cubit dua jari untuk zoom, putar dua jari untuk memutar, dan joystick di pengaturan untuk menggeser (pena tetap aktif). Ini hanya mengubah cara melihat, bukan bentuk hasilnya.</li>
+<li>Penghapus membuang bagian garis yang disapu. Garis putus-putus menunjukkan celah yang akan disambung lurus. Gambar lagi dengan pena untuk mengisi celah itu.</li>
+<li>Atau pilih sumber <b>Dari gambar</b>: unggah gambar, lalu jiplak garisnya dengan jari atau mouse (beberapa goresan disambung berurutan, ujungnya menutup sendiri). Deteksi otomatis cocok untuk siluet berlatar polos. Gambar tidak dikirim ke mana pun.</li>
         <li>Pilih mode, atur ukuran, bidang, dan titik pusat.</li>
         <li>Di game, pasang armor stand (sekali) di tempat yang chunk-nya selalu termuat.</li>
         <li>Mode 1 titik: pemutar di Repeat (Always Active), lalu penggambar di Chain (Always Active). Satu stand
           berputar, sehingga gambar terbentuk sedikit demi sedikit (pratinjau berupa garis).</li>
         <li>Kotak Jumlah titik hanya muncul di mode titik banyak. Mode 1 titik tidak memerlukannya, karena titiknya
           muncul satu per tick.</li>
-        <li>Mode 1 titik bisa memakai banyak pemutar: tiap stand mulai dari sudut berbeda dan menggambar bagiannya
-          sendiri dengan command yang sama. Sebelum memasang ulang, hapus stand lama dengan /kill @e[name=parametric].
-        </li>
-        <li>Kalau memilih block, pratinjau menampilkan kotak 1×1 persis seperti blok yang akan terpasang (posisi
+        <li>Kalau penggambar lebih panjang dari batas karakter, ia dipecah menjadi beberapa command block Chain. Pasang berurutan dalam satu rantai. Posisi sementara dititipkan di armor stand, jadi pusat dan sekitarnya harus termuat.</li>
+<li>Mode 1 titik bisa memakai banyak pemutar: tiap stand mulai dari sudut berbeda dan menggambar bagiannya sendiri dengan command yang sama. Sebelum memasang ulang, hapus stand lama dengan /kill @e[name=parametric].</li>
+<li>Kalau memilih block, pratinjau menampilkan kotak 1×1 persis seperti blok yang akan terpasang (posisi
           dibulatkan ke bawah).</li>
         <li>Titik pusat berada di tengah blok yang kamu isi (X dan Z ditambah 0,5).</li>
         <li>Mode titik banyak: cukup satu command di Repeat (Always Active). Dua stand diam membentuk garis titik, tiap
@@ -226,16 +201,20 @@
           <option>512</option>
         </select></label>
       <div id="pm"><label>Jumlah pemutar (disebar rata)<input id="jp" type="number" min="1" max="100" value="1"></label>
-        <label>Sudut awal tiap pemutar (derajat, pisahkan koma)<input id="sa" value="0"></label>
-      </div>
+      <label>Sudut awal tiap pemutar (derajat, pisahkan koma)<input id="sa" value="0"></label></div>
     </div>
-    <div class="pn">
-      <h2>Rumus</h2>
+    <div class="pn"><h2>Sumber bentuk</h2><select id="src" aria-label="Sumber bentuk"><option value="rumus">Rumus</option><option value="gambar">Dari gambar</option></select>
+<div id="ip" hidden><label>Gambar<input id="file" type="file" accept="image/*"></label>
+<label>Cara ambil garis<select id="im"><option value="manual">Jiplak sendiri</option><option value="auto">Deteksi otomatis (siluet)</option></select></label>
+<div id="ao" hidden><label>Ambang terang gelap<input id="th" type="range" min="1" max="254" value="128"></label><label><input id="inv" type="checkbox" style="width:auto"> Balik bentuk dan latar</label><button id="edit">Edit hasil ini</button></div>
+<label>Zoom<input id="zm" type="range" min="0.5" max="12" step="0.1" value="1"></label><label>Putar tampilan<input id="rot" type="range" min="-180" max="180" value="0"></label><div>Geser gambar</div><div id="joy" role="application" aria-label="Joystick geser gambar" style="width:112px;height:112px;margin:6px auto;border-radius:50%;background:var(--code);border:2px solid var(--ln);position:relative;touch-action:none;cursor:grab"><span id="knob" style="position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:var(--ac);pointer-events:none"></span></div><button id="fit">Reset tampilan</button>
+<div id="mo"><label>Alat<select id="tool"><option value="pena">Pena</option><option value="hapus">Penghapus</option></select></label><label>Ukuran penghapus<input id="er" type="range" min="5" max="60" value="18"></label><button id="undo">Urungkan</button><button id="wipe">Kosongkan</button></div></div></div>
+<div class="pn"><h2>Rumus dan detail</h2>
       <label>Contoh<select id="ex"></select></label>
       <label>x(t)<textarea id="fx" rows="2"></textarea></label>
       <label>y(t)<textarea id="fy" rows="2"></textarea></label>
       <label>Putaran t (×360°)<input id="n" type="number" min="1" max="20" value="1"></label>
-      <label>Detail (1–30)<input id="N" type="number" min="1" max="30" value="16"></label>
+      <label>Detail (1–100)<input id="N" type="number" min="1" max="100" value="16"></label>
     </div>
     <div class="pn">
       <h2>Ukuran dan tempat</h2>
@@ -249,30 +228,30 @@
       <label>Pusat X<input id="X" type="number" value="0"></label>
       <label>Pusat Y<input id="Y" type="number" value="100"></label>
       <label>Pusat Z<input id="Z" type="number" value="0"></label>
+      <label>Batas karakter per command block<input id="lim" type="number" min="1000" max="32767" value="5000"></label>
       <label>Digambar dengan<select id="m">
           <option value="particle minecraft:endrod ~~~">particle</option>
           <option value="setblock ~~~ stone">block</option>
         </select></label>
     </div>
-  </aside>
+  <div class="pn"><h2>Simpan dan muat</h2><label>Nama<input id="sn" value="bentuk 1"></label><button id="save">Simpan</button>
+<label>Tersimpan di browser ini<select id="sl"></select></label><button id="load">Muat</button><button id="del">Hapus</button>
+<label>Kode simpanan (untuk cadangan atau pindah perangkat)<textarea id="code" rows="3"></textarea></label><button id="exp">Buat dan salin kode</button><button id="imp">Muat dari kode</button><p id="sm" role="status"></p></div>
+</aside>
   <section>
-    <div class="pn"><canvas id="c" width="800" height="800"></canvas>
+    <div class="pn" id="tp" hidden><h2>Gambar asli</h2><canvas id="tc" width="600" height="400" style="aspect-ratio:auto;touch-action:none;cursor:crosshair" aria-label="Area jiplak"></canvas></div>
+<div class="pn"><canvas id="c" width="800" height="800"></canvas>
       <p id="msg" role="status"></p>
-      <label><input type="checkbox" id="ep" style="width:auto"> Tampilkan vektor berputar (episiklus, mode 1
-        titik)</label>
+<label><input type="checkbox" id="ep" style="width:auto"> Tampilkan vektor berputar (episiklus, mode 1 titik)</label>
     </div>
     <div class="pn">
       <h2>Daftar command</h2>
       <div id="list"></div>
     </div>
-    <div class="pn" id="ds" hidden>
-      <h2>Desmos: vector per vector</h2>
-      <p>Ubah Desmos ke mode <b>derajat</b>, tempel semua baris, lalu buat slider <b>T</b> dari 0 sampai <b
-          id="dn"></b>. Baris yang memakai <b>t</b> kecil adalah garis hasilnya: atur batasnya 0 sampai angka yang sama
-        (atau sampai T supaya garisnya mengikuti vektor).</p>
-      <label>Salinan yang diputar (1–12)<input id="cp" type="number" min="1" max="12" value="1"></label>
-      <textarea id="dt" rows="10" readonly></textarea>
-    </div>
+<div class="pn" id="ds" hidden><h2>Desmos: vector per vector</h2>
+<p>Ubah Desmos ke mode <b>derajat</b>, tempel semua baris, lalu buat slider <b>T</b> dari 0 sampai <b id="dn"></b>. Baris yang memakai <b>t</b> kecil adalah garis hasilnya: atur batasnya 0 sampai angka yang sama (atau sampai T supaya garisnya mengikuti vektor).</p>
+<label>Salinan yang diputar (1–12)<input id="cp" type="number" min="1" max="12" value="1"></label>
+<textarea id="dt" rows="10" readonly></textarea></div>
   </section>
 </main>
 <script>
@@ -285,6 +264,7 @@
   };
   const NAMES = ['floor', 'asin', 'acos', 'atan', 'sqrt', 'sign', 'abs', 'exp', 'log', 'sin', 'cos', 'tan', 'min', 'max', 'pi', 't'];
   function parse(s) {
+    if(typeof s==='function')return s;
     const tok = [], re = new RegExp('\\s*(\\d+\\.?\\d*|\\.\\d+|' + NAMES.join('|') + '|[-+*/^(),])', 'iy'), src = s.trim();
     while (re.lastIndex < src.length) {const m = re.exec(src); if (!m) throw 'Ada tulisan yang tidak dikenal di rumus.'; tok.push(m[1].toLowerCase())}
     let js = '', prev = '';
@@ -307,6 +287,15 @@
     return T;
   }
   const off = v => v ? '~' + v : '~';
+  // pecah command: posisi sementara dititipkan di stand itu sendiri, lalu dibaca command block berikutnya
+  let CMDS = [], LIM = 5000;
+  function split(segs, X, Y, Z, end) {
+    const head = `/execute as ${SEL} positioned `, next = `${head}as @s positioned ${off(-X)}${off(-Y)}${off(-Z)}`;
+    const here = ` positioned ${off(X)}${off(Y)}${off(Z)}`, save = `${here} rotated as @s run tp @s ~~~ ~~`, last = `${here} run ${end}`;
+    const out = []; let cur = head + '0 0 0';
+    segs.forEach(s => {if ((cur + ' ' + s).length + Math.max(save.length, last.length) > LIM) {out.push(cur + save); cur = next} cur += ' ' + s});
+    out.push(cur + last); return out;
+  }
   function build(T, pl, X, Y, Z, end) {
     if (!T.length) throw 'Kurvanya kosong. Cek rumusnya.';
     const back = [], add = ([m, A, ph]) => m ? `rotated as @s rotated ~${ph} ~ positioned ^^^${A.toFixed(4)}` : `rotated ${ph} 0 positioned ^^^${A.toFixed(4)}`;
@@ -317,6 +306,7 @@
     while (T.some(t => t[0] > 1)) {mirror(true); if (T.length) mirror(false)}
     while (T.length) {mirror(false); if (T.length) mirror(true)}
     back.reverse(); if (PL[pl][1]) back.push(flip(PL[pl][1]));
+    CMDS = split(back, X, Y, Z, end);
     return `/execute as ${SEL} positioned 0 0 0 ${back.join(' ')} positioned ${off(X)}${off(Y)}${off(Z)} run ${end}`;
   }
   // simulasi teks command (float32)
@@ -383,56 +373,54 @@
     return {cmd, pts, err, step, block, cells: block ? cellsOf(tick, o.pl) : []};
   }
   // vektor: [frekuensi, panjang, sudut awal], diurutkan dari yang terpanjang (frekuensi 0 paling awal)
-  function vectors(o) {
-    const x = parse(o.fx), y = parse(o.fy); let far = 0;
-    for (let i = 0; i <= 1440; i++) {const t = 2 * Math.PI * o.n * i / 1440; far = Math.max(far, Math.hypot(x(t), y(t)))}
-    const k = o.sz / far;
-    return terms(t => [x(t) * k, y(t) * k], o.n, o.N).map(([m, A, ph]) => [m, A, (ph + 90) * D]).sort((a, b) => (a[0] !== 0) - (b[0] !== 0) || b[1] - a[1]);
+function vectors(o){
+  const x=parse(o.fx),y=parse(o.fy);let far=0;
+  for(let i=0;i<=1440;i++){const t=2*Math.PI*o.n*i/1440;far=Math.max(far,Math.hypot(x(t),y(t)))}
+  const k=o.sz/far;
+  return terms(t=>[x(t)*k,y(t)*k],o.n,o.N).map(([m,A,ph])=>[m,A,(ph+90)*D]).sort((a,b)=>(a[0]!==0)-(b[0]!==0)||b[1]-a[1]);
+}
+// format LaTeX Desmos (mode derajat): V_k = [vector(pangkal,ujung), ...]
+function desmos(V,n,copies){
+  const num=v=>String(+v.toFixed(3)),par=s=>`\\left(${s}\\right)`,out=[];
+  for(let k=0;k<copies;k++){
+    let x='',y='';const list=V.map(([m,A,al])=>{
+      let deg=(al/D+360*k/copies)%360;if(deg>180)deg-=360;if(deg<=-180)deg+=360;deg=+deg.toFixed(2);
+      const t=m===0?'':n===1?(m===1?'T':m===-1?'-T':m+'T'):`\\frac{${m}T}{${n}}`,arg=t?t+(deg?(deg>0?'+':'')+deg:''):String(deg);
+      const from=x?par(`${x},${y}`):par('0,0');
+      x+=(x?'+':'')+`${num(A)}\\cos${par(arg)}`;y+=(y?'+':'')+`${num(A)}\\sin${par(arg)}`;
+      return`\\operatorname{vector}${par(from+','+par(`${x},${y}`))}`;
+    });
+    out.push(`V_{${k+1}}=\\left[${list.join(',')}\\right]`);
+    // titik ujung: X(t), Y(t), lalu (X(t),Y(t))
+    const s=copies>1?`_{${k+1}}`:'',fn=v=>`${v}${s}${par('t')}`;
+    out.push(`${fn('X')}=${x.replace(/T/g,'t')}`,`${fn('Y')}=${y.replace(/T/g,'t')}`,par(`${fn('X')},${fn('Y')}`));
   }
-  // format LaTeX Desmos (mode derajat): V_k = [vector(pangkal,ujung), ...]
-  function desmos(V, n, copies) {
-    const num = v => String(+v.toFixed(3)), par = s => `\\left(${s}\\right)`, out = [];
-    for (let k = 0; k < copies; k++) {
-      let x = '', y = ''; const list = V.map(([m, A, al]) => {
-        let deg = (al / D + 360 * k / copies) % 360; if (deg > 180) deg -= 360; if (deg <= -180) deg += 360; deg = +deg.toFixed(2);
-        const t = m === 0 ? '' : n === 1 ? (m === 1 ? 'T' : m === -1 ? '-T' : m + 'T') : `\\frac{${m}T}{${n}}`, arg = t ? t + (deg ? (deg > 0 ? '+' : '') + deg : '') : String(deg);
-        const from = x ? par(`${x},${y}`) : par('0,0');
-        x += (x ? '+' : '') + `${num(A)}\\cos${par(arg)}`; y += (y ? '+' : '') + `${num(A)}\\sin${par(arg)}`;
-        return `\\operatorname{vector}${par(from + ',' + par(`${x},${y}`))}`;
-      });
-      out.push(`V_{${k + 1}}=\\left[${list.join(',')}\\right]`);
-      // titik ujung: X(t), Y(t), lalu (X(t),Y(t))
-      const s = copies > 1 ? `_{${k + 1}}` : '', fn = v => `${v}${s}${par('t')}`;
-      out.push(`${fn('X')}=${x.replace(/T/g, 't')}`, `${fn('Y')}=${y.replace(/T/g, 't')}`, par(`${fn('X')},${fn('Y')}`));
-    }
-    return out.join('\n');
-  }
-  let anim = 0;
-  function spin(ctx, V, S, n) {
-    const base = ctx.getImageData(0, 0, 800, 800), css = getComputedStyle(document.documentElement), t0 = performance.now();
-    const frame = now => {
-      const tau = (now - t0) / 1000 * 2 * Math.PI / 12;   // satu gambar penuh 12 detik
-      ctx.putImageData(base, 0, 0); let x = 0, y = 0; ctx.lineWidth = 2;
-      for (const [m, A, al] of V) {
-        const nx = x + A * Math.cos(m * tau + al), ny = y + A * Math.sin(m * tau + al);
-        ctx.strokeStyle = css.getPropertyValue('--mut'); ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(400 + x * S, 400 - y * S, A * S, 0, 7); ctx.stroke();
-        ctx.globalAlpha = 1; ctx.strokeStyle = css.getPropertyValue('--ac'); ctx.beginPath(); ctx.moveTo(400 + x * S, 400 - y * S); ctx.lineTo(400 + nx * S, 400 - ny * S); ctx.stroke();
-        // kepala panah di ujung vektor; mengecil untuk vektor pendek
-        const an = Math.atan2(-(ny - y), nx - x), hl = Math.min(18, A * S * .45), tx = 400 + nx * S, ty = 400 - ny * S;
-        ctx.fillStyle = css.getPropertyValue('--ac'); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx - hl * Math.cos(an - .45), ty - hl * Math.sin(an - .45)); ctx.lineTo(tx - hl * Math.cos(an + .45), ty - hl * Math.sin(an + .45)); ctx.closePath(); ctx.fill(); x = nx; y = ny
-      }
-      ctx.fillStyle = css.getPropertyValue('--ink'); ctx.beginPath(); ctx.arc(400 + x * S, 400 - y * S, 7, 0, 7); ctx.fill();
-      anim = requestAnimationFrame(frame);
-    };
-    anim = requestAnimationFrame(frame);
-  }
-  // sudut awal stand, dibawa ke rentang 0–360
-  function angles() {
-    const a = $('sa').value.split(/[,;\s]+/).filter(Boolean).map(Number);
-    if (!a.length || a.length > 100 || !a.every(Number.isFinite)) throw 'Sudut awal diisi 1 sampai 100 angka, dipisahkan koma.';
-    return a.map(v => +(((v % 360) + 360) % 360).toFixed(2));
-  }
-  function grid(ctx, sz, names) {
+  return out.join('\n');
+}
+let anim=0;
+function spin(ctx,V,S,n){
+  const base=ctx.getImageData(0,0,800,800),css=getComputedStyle(document.documentElement),t0=performance.now();
+  const frame=now=>{
+    const tau=(now-t0)/1000*2*Math.PI/12;   // satu gambar penuh 12 detik
+    ctx.putImageData(base,0,0);let x=0,y=0;ctx.lineWidth=2;
+    for(const[m,A,al]of V){const nx=x+A*Math.cos(m*tau+al),ny=y+A*Math.sin(m*tau+al);
+      ctx.strokeStyle=css.getPropertyValue('--mut');ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(400+x*S,400-y*S,A*S,0,7);ctx.stroke();
+      ctx.globalAlpha=1;ctx.strokeStyle=css.getPropertyValue('--ac');ctx.beginPath();ctx.moveTo(400+x*S,400-y*S);ctx.lineTo(400+nx*S,400-ny*S);ctx.stroke();
+      // kepala panah di ujung vektor; mengecil untuk vektor pendek
+      const an=Math.atan2(-(ny-y),nx-x),hl=Math.min(18,A*S*.45),tx=400+nx*S,ty=400-ny*S;
+      ctx.fillStyle=css.getPropertyValue('--ac');ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-hl*Math.cos(an-.45),ty-hl*Math.sin(an-.45));ctx.lineTo(tx-hl*Math.cos(an+.45),ty-hl*Math.sin(an+.45));ctx.closePath();ctx.fill();x=nx;y=ny}
+    ctx.fillStyle=css.getPropertyValue('--ink');ctx.beginPath();ctx.arc(400+x*S,400-y*S,7,0,7);ctx.fill();
+    anim=requestAnimationFrame(frame);
+  };
+  anim=requestAnimationFrame(frame);
+}
+// sudut awal stand, dibawa ke rentang 0–360
+function angles(){
+  const a=$('sa').value.split(/[,;\s]+/).filter(Boolean).map(Number);
+  if(!a.length||a.length>100||!a.every(Number.isFinite))throw'Sudut awal diisi 1 sampai 100 angka, dipisahkan koma.';
+  return a.map(v=>+(((v%360)+360)%360).toFixed(2));
+}
+function grid(ctx, sz, names) {
     const css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v), half = sz * 1.2, S = 400 / half;
     const u = [1, 2, 5, 10, 20, 25, 50].find(u => half / u <= 12) || 50;
     ctx.clearRect(0, 0, 800, 800); ctx.font = '16px system-ui'; ctx.fillStyle = col('--mut');
@@ -447,25 +435,28 @@
     return {S, pen: col('--pen')};
   }
   function draw() {
-    cancelAnimationFrame(anim); $('ds').hidden = true;
+    cancelAnimationFrame(anim);$('ds').hidden=true;
     const v = i => $(i).value.trim() === '' ? NaN : +$(i).value, ctx = $('c').getContext('2d'), pl = $('pl').value, sz = v('sz');
     const g = grid(ctx, sz >= 1 && sz <= 100 ? sz : 16, PL[pl][3]); $('list').textContent = ''; $('kl').hidden = $('md').value !== 'banyak'; $('pm').hidden = !$('kl').hidden;
     try {
       const o = {fx: $('fx').value, fy: $('fy').value, n: v('n'), N: v('N'), sz, pl, X: v('X'), Y: v('Y'), Z: v('Z'), m: $('m').value, md: $('md').value, K: +$('K').value};
-      if (!(Number.isInteger(o.n) && o.n >= 1 && o.n <= 20 && Number.isInteger(o.N) && o.N >= 1 && o.N <= 30)) throw 'Putaran diisi 1–20 dan Detail 1–30.';
+      if (!(Number.isInteger(o.n) && o.n >= 1 && o.n <= 20 && Number.isInteger(o.N) && o.N >= 1 && o.N <= 100)) throw 'Putaran diisi 1–20 dan Detail 1–100.';
       if (!(sz >= 1 && sz <= 100) || ![o.X, o.Y, o.Z].every(Number.isFinite)) throw 'Ukuran diisi 1–100 dan pusat harus angka.';
+      LIM = v('lim');
+      if (!(LIM >= 1000 && LIM <= 32767)) throw 'Batas karakter diisi 1000–32767.';
+      if($('src').value==='gambar'){if(!PATH)throw'Unggah gambar, lalu jiplak garisnya atau pakai deteksi otomatis.';o.fx=PATH.x;o.fy=PATH.y;o.n=1}
       const r = generate(o);
-      const V = r.many ? null : vectors(o);
-      if (V) {$('ds').hidden = false; $('dt').value = desmos(V, o.n, Math.min(12, Math.max(1, Math.floor(+$('cp').value) || 1))); $('dn').textContent = 360 * o.n}
+      const V=r.many?null:vectors(o);
+      if(V){$('ds').hidden=false;$('dt').value=desmos(V,o.n,Math.min(12,Math.max(1,Math.floor(+$('cp').value)||1)));$('dn').textContent=360*o.n}
       ctx.strokeStyle = ctx.fillStyle = g.pen; ctx.lineWidth = 3; ctx.beginPath();
       if (r.block) r.cells.forEach(([u, v]) => {const x = 400 + (u - .5) * g.S, y = 400 - (v + .5) * g.S; ctx.fillRect(x + .5, y + .5, Math.max(1, g.S - 1), Math.max(1, g.S - 1))});
       else if (r.many) r.pts.forEach(([a, b]) => {ctx.beginPath(); ctx.arc(400 + a * g.S, 400 - b * g.S, 4, 0, 7); ctx.fill()});
       else {r.pts.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](400 + a * g.S, 400 - b * g.S)); ctx.stroke()}
-      const warn = r.err > 1 ? ' (besar: naikkan Detail atau cek Putaran t)' : '', long = r.cmd.length > 32000 ? ' TERLALU PANJANG untuk command block: turunkan Detail.' : '';
+      const warn = r.err > 1 ? ' (besar: naikkan Detail atau cek Putaran t)' : '', long = r.many ? (r.cmd.length > LIM ? ' Command melebihi batas karakter: turunkan Detail.' : '') : ' Penggambar: ' + CMDS.length + ' command block.';
       $('msg').textContent = `${r.many ? o.K + ' titik sekaligus' : 'Satu gambar ' + Math.round(360 / r.step / 20) + ' detik'}${r.block ? ', ' + r.cells.length + ' blok terpasang' : ''}. Selisih terbesar ${r.err.toFixed(2)} blok${warn}. Simulasi, belum diuji di game.${long}`;
       const draws = `(${r.cmd.length} karakter)`;
       (r.many ? [['1. Pasang stand pertama (sekali)', '/summon armor_stand ~~~ 90 0 x nested'], ['2. Pasang stand kedua (sekali)', '/summon armor_stand ~~~ 270 0 x nested'], ['3. Repeat: gambar ' + draws, r.cmd]]
-        : [...angles().map((a, i, all) => [`1. Pasang stand ${i + 1} dari ${all.length} (sekali)`, `/summon armor_stand ~~~ ${a} 0 none parametric`]), ['2. Repeat: pemutar t', `/execute as ${SEL} at @s run tp @s ~~~ ~${r.step} 0`], ['3. Chain: penggambar ' + draws, r.cmd]]).forEach(([name, text], i) => {
+        : [...angles().map((a, i, all) => [`1. Pasang stand ${i + 1} dari ${all.length} (sekali)`, `/summon armor_stand ~~~ ${a} 0 none parametric`]), ['2. Repeat: pemutar t', `/execute as ${SEL} at @s run tp @s ~~~ ~${r.step} 0`], ...CMDS.map((c, i) => [`3. Chain ${i + 1} dari ${CMDS.length}: penggambar (${c.length} karakter)`, c])]).forEach(([name, text], i) => {
           const h = document.createElement('div'), t = document.createElement('textarea'), b = document.createElement('button');
           h.textContent = name; t.readOnly = true; t.value = text; t.rows = name.startsWith('3.') ? 6 : 1; b.textContent = 'Salin';
           b.onclick = () => {
@@ -474,16 +465,16 @@
           };
           $('list').append(h, t, b)
         });
-      if (!r.many) angles().forEach((a, i) => {const [x, y] = r.pts[Math.round(a * 4) % 1440]; ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ac'); ctx.beginPath(); ctx.arc(400 + x * g.S, 400 - y * g.S, 8, 0, 7); ctx.fill(); ctx.font = '16px system-ui'; ctx.fillText(i + 1, 410 + x * g.S, 390 - y * g.S)});
-      if (V && $('ep').checked) spin(ctx, V, g.S, o.n);
+      if(!r.many)angles().forEach((a,i)=>{const[x,y]=r.pts[Math.round(a*4)%1440];ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--ac');ctx.beginPath();ctx.arc(400+x*g.S,400-y*g.S,8,0,7);ctx.fill();ctx.font='16px system-ui';ctx.fillText(i+1,410+x*g.S,390-y*g.S)});
+      if(V&&$('ep').checked)spin(ctx,V,g.S,o.n);
     } catch (e) {$('msg').textContent = String(e.message || e)}
   }
-  const EX = [['Hati', '16*sin(t)^3', '13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t)', 1], ['Angka 8', 'sin(t)', '0.5*sin(2*t)', 1], ['Mawar 5 kelopak', 'cos(5*t)*cos(t)', 'cos(5*t)*sin(t)', 1], ['Bintang lengkung', 'cos(t)^7', 'sin(t)^7', 1], ['Spirograf 16,3,6', '13*cos(t)+6*cos(13*t/3)', '13*sin(t)-6*sin(13*t/3)', 3]];
+  const EX = [['Hati', '16*sin(t)^3', '13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t)', 1], ['Angka 8', 'sin(t)', '0.5*sin(2*t)', 1], ['Mawar 5 kelopak', 'cos(5*t)*cos(t)', 'cos(5*t)*sin(t)', 1], ['Bintang lengkung', 'cos(t)^7', 'sin(t)^7', 1], ['Spirograf 16,3,6', '13*cos(t)+6*cos(13*t/3)', '13*sin(t)-6*sin(13*t/3)', 3], ['Kucing', '-(721*sin(t))/4+196/3*sin(2*t)-86/3*sin(3*t)-131/2*sin(4*t)+477/14*sin(5*t)+27*sin(6*t)-29/2*sin(7*t)+68/5*sin(8*t)+1/10*sin(9*t)+23/4*sin(10*t)-19/2*sin(12*t)-85/21*sin(13*t)+2/3*sin(14*t)+27/5*sin(15*t)+7/4*sin(16*t)+17/9*sin(17*t)-4*sin(18*t)-1/2*sin(19*t)+1/6*sin(20*t)+6/7*sin(21*t)-1/8*sin(22*t)+1/3*sin(23*t)+3/2*sin(24*t)+13/5*sin(25*t)+sin(26*t)-2*sin(27*t)+3/5*sin(28*t)-1/5*sin(29*t)+1/5*sin(30*t)+(2337*cos(t))/8-43/5*cos(2*t)+322/5*cos(3*t)-117/5*cos(4*t)-26/5*cos(5*t)-23/3*cos(6*t)+143/4*cos(7*t)-11/4*cos(8*t)-31/3*cos(9*t)-13/4*cos(10*t)-9/2*cos(11*t)+41/20*cos(12*t)+8*cos(13*t)+2/3*cos(14*t)+6*cos(15*t)+17/4*cos(16*t)-3/2*cos(17*t)-29/10*cos(18*t)+11/6*cos(19*t)+12/5*cos(20*t)+3/2*cos(21*t)+11/12*cos(22*t)-4/5*cos(23*t)+cos(24*t)+17/8*cos(25*t)-7/2*cos(26*t)-5/6*cos(27*t)-11/10*cos(28*t)+1/2*cos(29*t)-1/5*cos(30*t)', '-(637*sin(t))/2-188/5*sin(2*t)-11/7*sin(3*t)-12/5*sin(4*t)+11/3*sin(5*t)-37/4*sin(6*t)+8/3*sin(7*t)+65/6*sin(8*t)-32/5*sin(9*t)-41/4*sin(10*t)-38/3*sin(11*t)-47/8*sin(12*t)+5/4*sin(13*t)-41/7*sin(14*t)-7/3*sin(15*t)-13/7*sin(16*t)+17/4*sin(17*t)-9/4*sin(18*t)+8/9*sin(19*t)+3/5*sin(20*t)-2/5*sin(21*t)+4/3*sin(22*t)+1/3*sin(23*t)+3/5*sin(24*t)-3/5*sin(25*t)+6/5*sin(26*t)-1/5*sin(27*t)+10/9*sin(28*t)+1/3*sin(29*t)-3/4*sin(30*t)-(125*cos(t))/2-521/9*cos(2*t)-359/3*cos(3*t)+47/3*cos(4*t)-33/2*cos(5*t)-5/4*cos(6*t)+31/8*cos(7*t)+9/10*cos(8*t)-119/4*cos(9*t)-17/2*cos(10*t)+22/3*cos(11*t)+15/4*cos(12*t)-5/2*cos(13*t)+19/6*cos(14*t)+7/4*cos(15*t)+31/4*cos(16*t)-cos(17*t)+11/10*cos(18*t)-2/3*cos(19*t)+13/3*cos(20*t)-5/4*cos(21*t)+2/3*cos(22*t)+1/4*cos(23*t)+5/6*cos(24*t)+3/4*cos(26*t)-1/2*cos(27*t)-1/10*cos(28*t)-1/3*cos(29*t)-1/19*cos(30*t)', 1, 30]];
   EX.forEach((e, i) => $('ex').add(new Option(e[0], i)));
-  const pick = () => {const e = EX[$('ex').value]; $('fx').value = e[1]; $('fy').value = e[2]; $('n').value = e[3]; draw()};
+  const pick = () => {const e = EX[$('ex').value]; $('fx').value = e[1]; $('fy').value = e[2]; $('n').value = e[3]; $('N').value = e[4] || 16; draw()};
   let wait; document.querySelectorAll('input,select,textarea').forEach(e => e.oninput = () => {clearTimeout(wait); wait = setTimeout(draw, 300)});
-  $('jp').oninput = () => {const k = Math.min(100, Math.floor(+$('jp').value)); if (k >= 1) {$('sa').value = Array.from({length: k}, (_, i) => +(360 * i / k).toFixed(2)).join(', '); draw()} };
-  $('ex').oninput = pick;
+  $('jp').oninput=()=>{const k=Math.min(100,Math.floor(+$('jp').value));if(k>=1){$('sa').value=Array.from({length:k},(_,i)=>+(360*i/k).toFixed(2)).join(', ');draw()}};
+$('ex').oninput = pick;
   ['n', 'N', 'sz'].forEach(i => {
     const e = $(i);
     e.onkeydown = k => {if (k.key === '-' || k.key === '+' || k.key === 'e') k.preventDefault()};
@@ -492,4 +483,162 @@
   new MutationObserver(draw).observe(document.documentElement, {attributes: true});
   matchMedia('(prefers-color-scheme:dark)').onchange = draw;
   pick();
+// ===== bentuk dari gambar =====
+let PATH=null,IMG=null,strokes=[],autoPts=null;
+// garis pinggir bagian terbesar pada mask (penelusuran tetangga Moore)
+function contour(mask,W,H){
+  const seen=new Uint8Array(W*H);let best=[],n=0;
+  for(let s=0;s<W*H;s++){if(!mask[s]||seen[s])continue;const q=[s];seen[s]=1;
+    for(let i=0;i<q.length;i++){const x=q[i]%W,y=q[i]/W|0;for(const[u,v]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=v*W+u;if(u>=0&&v>=0&&u<W&&v<H&&mask[k]&&!seen[k]){seen[k]=1;q.push(k)}}}
+    if(q.length>n){n=q.length;best=q}}
+  if(n<10)return null;
+  const on=new Set(best),at=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&on.has(y*W+x);
+  const d=[[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1]],sx=best[0]%W,sy=best[0]/W|0,out=[];
+  let x=sx,y=sy,b=0,first=null;
+  for(let it=0;it<8*n;it++){let j=1;for(;j<=8;j++){const k=(b+j)%8;if(at(x+d[k][0],y+d[k][1]))break}
+    if(j>8)break;const k=(b+j)%8,nx=x+d[k][0],ny=y+d[k][1],key=nx+','+ny;
+    if(x===sx&&y===sy){if(first===null)first=key;else if(key===first)break}
+    out.push([x,y]);const p=d[(k+7)%8];b=d.findIndex(v=>v[0]===x+p[0]-nx&&v[1]===y+p[1]-ny);x=nx;y=ny}
+  return out;
+}
+// titik berurutan -> x(t), y(t) dengan jarak sama sepanjang garis (y dibalik agar tegak)
+function toPath(P){
+  if(!P||P.length<3)return null;
+  const Q=[...P,P[0]],len=[0];for(let i=1;i<Q.length;i++)len.push(len[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));
+  const total=len[len.length-1];if(!total)return null;
+  const S=[];for(let k=0,i=1;k<720;k++){const s=total*k/720;while(len[i]<s)i++;const r=(s-len[i-1])/(len[i]-len[i-1]||1);S.push([0,1].map(c=>Q[i-1][c]+(Q[i][c]-Q[i-1][c])*r))}
+  const mid=c=>(Math.min(...S.map(p=>p[c]))+Math.max(...S.map(p=>p[c])))/2,cx=mid(0),cy=mid(1);
+  const at=(c,t)=>{const u=((t/(2*Math.PI))%1+1)%1*720,i=Math.floor(u)%720,r=u-Math.floor(u);return S[i][c]+(S[(i+1)%720][c]-S[i][c])*r};
+  return{x:t=>at(0,t)-cx,y:t=>cy-at(1,t)};
+}
+function detect(){
+  const cv=document.createElement('canvas'),W=cv.width=$('tc').width>>1,H=cv.height=$('tc').height>>1,c=cv.getContext('2d');
+  c.drawImage(IMG,0,0,W,H);const a=c.getImageData(0,0,W,H).data,g=[];let clear=false;
+  for(let i=0;i<W*H;i++){g.push(.3*a[4*i]+.6*a[4*i+1]+.1*a[4*i+2]);if(a[4*i+3]<128)clear=true}
+  const th=+$('th').value,dark=g.map(v=>v<th);
+  let edge=0,m=0;for(let x=0;x<W;x++)for(const y of[0,H-1]){edge+=dark[y*W+x];m++}
+  const inv=(edge>m/2)!==$('inv').checked;   // latar = warna yang dominan di tepi atas dan bawah
+  const mask=g.map((v,i)=>clear?a[4*i+3]>=128:dark[i]!==inv);
+  const o=contour(mask,W,H);autoPts=o&&o.map(([x,y])=>[2*x+1,2*y+1]);
+}
+let history=[],erased=false,cursor=null;
+// hapus bagian goresan di dalam lingkaran; sisa goresan terpotong menjadi beberapa bagian
+function erase(list,x,y,r){
+  const out=[];
+  for(const s of list){
+    const d=[s[0]],gap=Math.min(3,r/3);for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/gap)||1;for(let k=1;k<=n;k++)d.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+    let run=[];for(const p of d){if(Math.hypot(p[0]-x,p[1]-y)>r)run.push(p);else{if(run.length>1)out.push(run);run=[]}}
+    if(run.length>1)out.push(run);
+  }
+  return out;
+}
+// goresan baru sesudah menghapus diselipkan di celah yang paling cocok (arahnya boleh dibalik)
+function insert(list,s){
+  if(!list.length)return[s];
+  const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let best;
+  for(let i=1;i<=list.length;i++){const a=list[i-1][list[i-1].length-1],b=list[i%list.length][0];
+    for(const t of[s,[...s].reverse()]){const c=d(a,t[0])+d(t[t.length-1],b)-d(a,b);if(!best||c<best.c)best={c,i,t}}}
+  return[...list.slice(0,best.i),best.t,...list.slice(best.i)];
+}
+// tampilan jiplak: zoom, putar, geser. Hanya cara melihat; titik disimpan dalam koordinat gambar asli.
+let view={z:1,a:0,x:0,y:0};
+const home=()=>{view={z:1,a:0,x:$('tc').width/2,y:$('tc').height/2};$('zm').value=1;$('rot').value=0};
+const toImage=([sx,sy],v,W,H)=>{const dx=(sx-W/2)/v.z,dy=(sy-H/2)/v.z,c=Math.cos(v.a),s=Math.sin(v.a);return[v.x+dx*c+dy*s,v.y-dx*s+dy*c]};
+function refresh(){
+  const cv=$('tc'),c=cv.getContext('2d'),auto=$('im').value==='auto',css=getComputedStyle(document.documentElement),z=view.z;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+  c.translate(cv.width/2,cv.height/2);c.rotate(view.a);c.scale(z,z);c.translate(-view.x,-view.y);
+  if(IMG){c.globalAlpha=.6;c.drawImage(IMG,0,0,cv.width,cv.height);c.globalAlpha=1}
+  const P=auto?autoPts:strokes.flat();PATH=toPath(P);
+  const line=s=>{c.beginPath();s.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](x,y))};
+  if(P&&P.length){c.strokeStyle=css.getPropertyValue('--pen');line(P);c.closePath();
+    if(auto){c.lineWidth=3/z;c.stroke()}
+    else{c.globalAlpha=.6;c.setLineDash([6/z,6/z]);c.lineWidth=1.5/z;c.stroke();c.setLineDash([]);c.globalAlpha=1;c.lineWidth=3/z;for(const s of strokes){line(s);c.stroke()}}}
+  if(!auto&&cursor&&$('tool').value==='hapus'){c.lineWidth=1.5/z;c.strokeStyle=css.getPropertyValue('--ac');c.beginPath();c.arc(cursor[0],cursor[1],$('er').value/z,0,7);c.stroke()}
+}
+function source(){
+  const img=$('src').value==='gambar',auto=$('im').value==='auto';
+  ['ex','fx','fy','n'].forEach(i=>$(i).parentElement.hidden=img);
+  $('ip').hidden=$('tp').hidden=!img;$('ao').hidden=!auto;$('mo').hidden=auto;
+  if(img){if(auto&&IMG)detect();refresh()}
+  draw();
+}
+function setupImage(){
+  const cv=$('tc'),touch=new Map();let down=false,stroke=null,drag=null,pinch=null;
+  const screen=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  const pos=e=>toImage(screen(e),view,cv.width,cv.height);
+  // ubah zoom/putar sambil menjaga titik gambar 'q' tetap berada di posisi layar 's'
+  const place=(q,s,z,a)=>{view={z:Math.min(12,Math.max(.5,z)),a,x:0,y:0};const p=toImage(s,view,cv.width,cv.height);view.x=q[0]-p[0];view.y=q[1]-p[1];
+    $('zm').value=view.z;$('rot').value=((view.a*180/Math.PI)%360+540)%360-180;refresh()};
+  const mid=()=>{const[a,b]=[...touch.values()];return{s:[(a[0]+b[0])/2,(a[1]+b[1])/2],d:Math.hypot(b[0]-a[0],b[1]-a[1])||1,g:Math.atan2(b[1]-a[1],b[0]-a[0])}};
+  const rub=p=>{const next=erase(strokes,p[0],p[1],$('er').value/view.z);if(JSON.stringify(next)!==JSON.stringify(strokes)){strokes=next;erased=true}};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touch.set(e.pointerId,screen(e));
+    if(touch.size===2){   // dua jari: batalkan goresan yang baru mulai, lalu cubit/putar
+      if(down){const last=history.pop();if(last)({strokes,erased}=last);down=false;stroke=null}
+      drag=null;const m=mid();pinch={...m,q:toImage(m.s,view,cv.width,cv.height),z:view.z,a:view.a};return}
+    if(touch.size>2)return;
+    if($('im').value!=='manual')return;down=true;history.push({strokes,erased});cursor=pos(e);
+    if($('tool').value==='hapus')rub(cursor);else{stroke=[cursor];strokes=[...strokes,stroke]}refresh()};
+  cv.onpointermove=e=>{if(touch.has(e.pointerId))touch.set(e.pointerId,screen(e));
+    if(pinch&&touch.size===2){const m=mid();place(pinch.q,m.s,pinch.z*m.d/pinch.d,pinch.a+m.g-pinch.g);return}
+    if(drag){place(drag.q,screen(e),view.z,view.a);return}
+    const p=pos(e);
+    if($('im').value==='manual'&&$('tool').value==='hapus'){cursor=p;if(down)rub(p);refresh();return}
+    if(!down)return;const l=stroke[stroke.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])*view.z>2){stroke.push(p);refresh()}};
+  cv.onpointerup=cv.onpointercancel=e=>{touch.delete(e.pointerId);if(touch.size<2)pinch=null;drag=null;if(!down)return;down=false;
+    if($('tool').value==='pena'&&erased&&stroke&&stroke.length>1)strokes=insert(strokes.filter(s=>s!==stroke),stroke);
+    stroke=null;refresh();draw()};
+  cv.onpointerleave=()=>{cursor=null;refresh()};
+  cv.addEventListener('wheel',e=>{e.preventDefault();const s=screen(e);place(toImage(s,view,cv.width,cv.height),s,view.z*Math.exp(-e.deltaY*.0015),view.a)},{passive:false});
+  const center=(z,a)=>place([view.x,view.y],[cv.width/2,cv.height/2],z,a);
+  $('undo').onclick=()=>{const last=history.pop();if(last){({strokes,erased}=last);refresh();draw()}};
+  $('wipe').onclick=()=>{history.push({strokes,erased});strokes=[];erased=false;refresh();draw()};
+  $('fit').onclick=()=>{home();refresh()};
+  $('file').oninput=async()=>{const file=$('file').files[0];if(!file)return;
+    try{IMG=await createImageBitmap(file)}catch(e){$('msg').textContent='Gambar tidak bisa dibuka. Coba file PNG atau JPG.';return}
+    const k=600/Math.max(IMG.width,IMG.height);cv.width=Math.max(2,Math.round(IMG.width*k));cv.height=Math.max(2,Math.round(IMG.height*k));
+    strokes=[];history=[];erased=false;autoPts=null;home();source()};
+  ['src','im','th','inv'].forEach(i=>$(i).oninput=()=>{if(i==='src'&&$('src').value==='gambar'){$('n').value=1;$('N').value=30}source()});
+  $('tool').oninput=$('er').oninput=()=>refresh();
+  // joystick: makin jauh ditarik, makin cepat tampilan bergeser ke arah itu
+  const joy=$('joy'),knob=$('knob');let push=null,run=0,prev=0;
+  const lean=e=>{const r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=Math.hypot(dx,dy),k=m>34?34/m:1;push=[dx*k/34,dy*k/34];knob.style.transform=`translate(${dx*k}px,${dy*k}px)`};
+  const step=now=>{if(!push)return;const sp=350*Math.min(.05,(now-prev)/1000);prev=now;const p=toImage([cv.width/2+push[0]*sp,cv.height/2+push[1]*sp],view,cv.width,cv.height);
+    view.x=Math.min(cv.width,Math.max(0,p[0]));view.y=Math.min(cv.height,Math.max(0,p[1]));refresh();run=requestAnimationFrame(step)};
+  joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);lean(e);prev=performance.now();cancelAnimationFrame(run);run=requestAnimationFrame(step)};
+  joy.onpointermove=e=>{if(push)lean(e)};
+  joy.onpointerup=joy.onpointercancel=()=>{push=null;cancelAnimationFrame(run);knob.style.transform=''};
+  $('zm').oninput=()=>center(+$('zm').value,view.a);
+  $('rot').oninput=()=>center(view.z,$('rot').value*Math.PI/180);
+  home();
+}
+setupImage();
+
+// ===== simpan dan muat =====
+const KEYS=['src','fx','fy','n','N','sz','pl','X','Y','Z','md','K','m','lim','jp','sa','cp','im','th'],STORE='cct-bentuk';
+const round=list=>list&&list.map(p=>p.map(v=>Math.round(v*100)/100));
+function snapshot(){
+  const d={v:1,set:{},inv:$('inv').checked,W:$('tc').width,H:$('tc').height,strokes:strokes.map(round),auto:round(autoPts)};
+  KEYS.forEach(k=>d.set[k]=$(k).value);return d;
+}
+function restore(d){
+  const pts=l=>Array.isArray(l)&&l.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
+  if(!d||d.v!==1||!d.set||!Array.isArray(d.strokes)||!d.strokes.every(pts)||(d.auto&&!pts(d.auto))||!(d.W>0&&d.W<=600&&d.H>0&&d.H<=600))throw 0;
+  IMG=null;$('file').value='';KEYS.forEach(k=>{if(d.set[k]!==undefined)$(k).value=d.set[k]});$('inv').checked=!!d.inv;
+  $('tc').width=d.W;$('tc').height=d.H;strokes=d.strokes;autoPts=d.auto||null;history=[];erased=strokes.length>0;home();source();
+}
+const say=t=>$('sm').textContent=t;
+const saved=()=>{try{return JSON.parse(localStorage.getItem(STORE))||{}}catch(e){return{}}};
+const keep=all=>{try{localStorage.setItem(STORE,JSON.stringify(all));return true}catch(e){say('Browser menolak menyimpan. Pakai kode simpanan.');return false}};
+const list=pick=>{$('sl').textContent='';Object.keys(saved()).forEach(n=>$('sl').add(new Option(n,n)));if(pick)$('sl').value=pick};
+$('save').onclick=()=>{const name=$('sn').value.trim()||'tanpa nama',all=saved(),old=Object.hasOwn(all,name);all[name]=snapshot();if(keep(all)){list(name);say((old?'Ditimpa: ':'Tersimpan: ')+name)}};
+$('load').onclick=()=>{try{restore(saved()[$('sl').value]);$('sn').value=$('sl').value;say('Dimuat: '+$('sl').value)}catch(e){say('Tidak ada simpanan yang bisa dimuat.')}};
+let sure='';
+$('del').onclick=()=>{const n=$('sl').value;if(!n)return;if(sure!==n){sure=n;say('Tekan Hapus sekali lagi untuk menghapus '+n);return}const all=saved();delete all[n];sure='';if(keep(all)){list();say('Dihapus: '+n)}};
+$('exp').onclick=()=>{const t=JSON.stringify(snapshot());$('code').value=t;$('code').select();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>say('Kode tersalin.'),()=>say('Salin kode di kotak secara manual.'))};
+$('imp').onclick=()=>{try{restore(JSON.parse($('code').value));say('Kode dimuat.')}catch(e){say('Kode tidak valid atau tidak lengkap.')}};
+$('edit').onclick=()=>{if(!autoPts||!autoPts.length){say('Belum ada hasil deteksi untuk diedit.');return}
+  history.push({strokes,erased});strokes=[[...autoPts,autoPts[0]]];erased=true;$('im').value='manual';source()};
+['sn','sl','code'].forEach(i=>$(i).oninput=null);
+list();
 </script>
