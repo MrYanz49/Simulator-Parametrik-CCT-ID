@@ -4,13 +4,12 @@ function spin(ctx,sets,S){
   const base=ctx.getImageData(0,0,800,800),css=getComputedStyle(document.documentElement),t0=performance.now();
   const [mut,ac,ink]=['--mut','--ac','--ink'].map(n=>css.getPropertyValue(n));
   const frame=now=>{
-    const tau=(now-t0)/1000*2*Math.PI/12;   // satu gambar penuh 12 detik
+    const tau=(now-t0)/1000*2*Math.PI/12;
     ctx.putImageData(base,0,0);ctx.lineWidth=2;
     for(const V of sets){let x=0,y=0;
     for(const[m,A,al]of V){const nx=x+A*Math.cos(m*tau+al),ny=y+A*Math.sin(m*tau+al);
       ctx.strokeStyle=mut;ctx.globalAlpha=.45;ctx.beginPath();ctx.arc(400+x*S,400-y*S,A*S,0,7);ctx.stroke();
       ctx.globalAlpha=1;ctx.strokeStyle=ac;ctx.beginPath();ctx.moveTo(400+x*S,400-y*S);ctx.lineTo(400+nx*S,400-ny*S);ctx.stroke();
-      // kepala panah di ujung vektor; mengecil untuk vektor pendek
       const an=Math.atan2(-(ny-y),nx-x),hl=Math.min(18,A*S*.45),tx=400+nx*S,ty=400-ny*S;
       ctx.fillStyle=ac;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-hl*Math.cos(an-.45),ty-hl*Math.sin(an-.45));ctx.lineTo(tx-hl*Math.cos(an+.45),ty-hl*Math.sin(an+.45));ctx.closePath();ctx.fill();x=nx;y=ny}
     ctx.fillStyle=ink;ctx.beginPath();ctx.arc(400+x*S,400-y*S,7,0,7);ctx.fill();}
@@ -18,7 +17,6 @@ function spin(ctx,sets,S){
   };
   anim=requestAnimationFrame(frame);
 }
-// sudut awal stand, dibawa ke rentang 0–360
 function angles(){
   const a=$('sa').value.split(/[,;\s]+/).filter(Boolean).map(Number);
   if(!a.length||a.length>100||!a.every(Number.isFinite))throw'Sudut awal diisi 1 sampai 100 angka, dipisahkan koma.';
@@ -38,27 +36,25 @@ function grid(ctx, sz, names) {
     ctx.fillText(H + '+', 772, 390); ctx.fillText(H + '−', 6, 390); ctx.fillText(V + up, 410, 20); ctx.fillText(V + down, 410, 792);
     return {S, pen: col('--pen')};
   }
-// ===== Web Worker: hitungan berat berjalan di luar thread tampilan =====
 const MEMO = new Map(), busy = document.createElement('div');
 let pekerja = null, dikerjakan = null, tanpaWorker = false;
 function simpan(key, nilai) {MEMO.delete(key); MEMO.set(key, nilai); if (MEMO.size > 100) MEMO.delete(MEMO.keys().next().value)}
-// ambil dari simpanan; kalau belum ada, lempar permintaan supaya dihitung worker
 function hitung(o) {
   const key = JSON.stringify(o), r = MEMO.get(key);
   if (!r) {if (tanpaWorker) {const h = generate(o); simpan(key, h); return {...h}} throw {perlu: o, key}}
   if (r.galat) throw r.galat;
-  return {...r};   // salinan, karena draw() mengganti r.cmd
+  return {...r};
 }
 function hentikan() {if (pekerja) pekerja.terminate(); pekerja = dikerjakan = null}
 function minta({perlu, key}) {
   busy.hidden = false; $('msg').textContent = 'Menghitung…';
   if (dikerjakan === key) return;
-  if (dikerjakan) hentikan();   // hitungan lama sudah basi, batalkan
+  if (dikerjakan) hentikan();
   const gagal = () => {hentikan(); tanpaWorker = true; draw()};
   try {pekerja = pekerja || new Worker('worker.js')} catch (e) {return void setTimeout(gagal)}
   dikerjakan = key;
   pekerja.onmessage = ({data}) => {dikerjakan = null; simpan(key, data.hasil || {galat: data.galat}); draw()};
-  pekerja.onerror = gagal;   // mis. dibuka langsung dari file (file://)
+  pekerja.onerror = gagal;
   pekerja.postMessage({o: perlu, lim: LIM});
 }
   function draw() {
@@ -81,7 +77,6 @@ function minta({perlu, key}) {
       if (img && !PARTS.length) throw 'Unggah gambar, lalu jiplak garisnya atau pakai deteksi otomatis.';
       const jobs = img ? PARTS.map(p => ({id: p.id, o: {...o, fx: p.x, fy: p.y, n: 1, far: p.far}})) : [{id: 1, o}];
       const multi = jobs.length > 1, rows = [];
-      // daftar pilihan bagian di bawah grafik (0 = semua)
       const box = $('epp'), key = jobs.map(j => j.id).join();
       if (box.dataset.key !== key) {const old = box.value; box.textContent = ''; box.add(new Option('Semua bagian', 0)); jobs.forEach(j => box.add(new Option('Bagian ' + j.id, j.id))); box.value = jobs.some(j => String(j.id) === old) ? old : 0; box.dataset.key = key}
       $('epl').hidden = !multi || o.md === 'banyak';
@@ -89,17 +84,15 @@ function minta({perlu, key}) {
       let err = 0, secs = 0, blocks = 0, cells = 0;
       if (o.md === 'banyak') rows.push(['Pasang stand garis pertama (sekali)', '/summon armor_stand ~~~ 90 0 x nested'], ['Pasang stand garis kedua (sekali)', '/summon armor_stand ~~~ 270 0 x nested']);
       for (const job of jobs) {
-        LIM = limit - (multi ? 12 : 0);   // sisakan tempat untuk nomor di belakang nama stand
+        LIM = limit - (multi ? 12 : 0);
         TAIL = ''; const r = hitung(job.o), tag = multi ? job.id : '', head = multi ? `Bagian ${job.id} · ` : '';
-        // susun ulang command dengan ekor posisi/rotasi (pratinjau 2D tetap dari bentuk datarnya)
         const jo = {...job.o, Y: job.o.Y + (r.block && !ent ? .5 : 0)};
         TAIL = tail(jo); r.cmd = r.many ? buildMany(r.T.slice(), jo, r.big, r.alt) : build(r.T.slice(), 'XZ', jo.X, jo.Y, jo.Z, jo.m, r.big, r.alt); TAIL = '';
         SHAPES.push({pts: r.pts, many: r.many, color: multi ? COLORS[(job.id - 1) % COLORS.length] : g.pen});
-        // tiap bagian memakai nama stand sendiri agar tidak saling menimpa
         const ren = s => s.replace(/name=(parametric|titik)\]/g, `name=$1${tag}]`).replace(/none (parametric|titik)$/, `none $1${tag}`);
         const chain = CMDS.map(ren), setup = SETUP && ren(SETUP), color = multi ? COLORS[(job.id - 1) % COLORS.length] : g.pen;
         err = Math.max(err, r.err); cells += r.cells.length;
-        ctx.globalAlpha = chosen && chosen !== job.id ? .2 : 1;   // bagian lain diredupkan
+        ctx.globalAlpha = chosen && chosen !== job.id ? .2 : 1;
         ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath();
         if (r.block) r.cells.forEach(([u, w]) => ctx.fillRect(400 + (u - .5) * g.S + .5, 400 - (w + .5) * g.S + .5, Math.max(1, g.S - 1), Math.max(1, g.S - 1)));
         else if (r.many) r.pts.forEach(([a, b]) => {ctx.beginPath(); ctx.arc(400 + a * g.S, 400 - b * g.S, 4, 0, 7); ctx.fill()});
@@ -121,7 +114,6 @@ function minta({perlu, key}) {
       if (ent) rows.unshift([`Pasang entity pusat (sekali)`, `/summon armor_stand ~~~ ~~ none ${entSel().slice(8, -1)}`]);
       if ($('sp').value !== 'none') rows.unshift(['Pasang stand pemutar bentuk (sekali)', '/summon armor_stand ~~~ ~~ none putar'], ['Repeat: putar bentuk', `/execute as @e[name=putar] at @s run tp @s ~~~ ~${num0('sps') / 2} 0`]);
       show3d();
-      // Desmos: satu bagian; vektor berputar: bagian yang diperiksa atau semuanya
       const pick = jobs.find(j => j.id === +box.value) || jobs.find(j => j.id === +$('part').value + 1) || jobs[0];
       if (o.md !== 'banyak') {
         const V = vectors(pick.o);
@@ -162,27 +154,21 @@ $('ex').oninput = () => {pick(); later(0)};
   });
   new MutationObserver(draw).observe(document.documentElement, {attributes: true});
   matchMedia('(prefers-color-scheme:dark)').onchange = draw;
-// ===== banyak bagian =====
 var parts=[[]],cur=0,autoParts=[],PARTS=[];
 var COLORS=['#c2326b','#1f8fbf','#d9821b','#3a9d4f','#8a5cd6','#8c6d3f'];
-// semua bagian berisi, lengkap dengan nomornya
 const shapes=()=>($('im').value==='auto'?autoParts:parts.map(s=>s.flat())).map((P,i)=>({id:i+1,P})).filter(s=>s.P.length>=3);
-// satu pusat dan satu skala untuk semua bagian supaya posisinya tetap pas
 function buildParts(list){
   const all=list.flatMap(s=>s.P);if(!all.length)return[];
   const mid=c=>(Math.min(...all.map(p=>p[c]))+Math.max(...all.map(p=>p[c])))/2,c=[mid(0),mid(1)];
   const far=Math.max(...all.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])));
   return list.map(s=>({id:s.id,...toPath(s.P,c),far})).filter(p=>p.x);
 }
-// ===== posisi (absolut / entity), rotasi bebas, putaran, dan pratinjau 3D =====
 const rad=Math.PI/180;
 const mul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
 const ap=(M,p)=>M.map(r=>r[0]*p[0]+r[1]*p[1]+r[2]*p[2]);
 const RX=a=>{const c=Math.cos(a*rad),s=Math.sin(a*rad);return[[1,0,0],[0,c,-s],[0,s,c]]};
 const RY=a=>{const c=Math.cos(a*rad),s=Math.sin(a*rad);return[[c,0,s],[0,1,0],[-s,0,c]]};
-// urutan: putar di bidang gambar, miringkan (sumbu X), putar arah (sumbu Y)
 const tiltMatrix=(phi,rx,ry)=>mul(RY(ry),mul(RX(rx),RY(phi)));
-// rotasi M = dua pencerminan setengah putaran; hasilnya dua arah [yaw,pitch] untuk 'rotated'
 function halfTurns(M){
   const th=Math.acos(Math.min(1,Math.max(-1,(M[0][0]+M[1][1]+M[2][2]-1)/2)));if(th<1e-6)return[];
   const unit=v=>{const l=Math.hypot(...v);return v.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -195,7 +181,6 @@ function halfTurns(M){
 }
 const num0=i=>{const v=+$(i).value;return Number.isFinite(v)?v:0};
 const entSel=()=>`@e[name=${$('en').value.trim().replace(/[^\w.]/g,'')||'central'}]`;
-// bagian akhir command: (pindah ke entity) -> putaran -> kemiringan -> pusat/offset
 function tail(o){
   const ent=$('cm').value==='ent',sel=entSel(),target=ent?`facing entity ${sel} feet`:'facing 0 0 0';
   let sg=-1;const mirror=r=>{sg=-sg;return`${r} positioned ^^^${sg*BIG} ${target} positioned ^^^${2*BIG} ${r} positioned ^^^${sg*BIG}`};
@@ -210,7 +195,6 @@ function tail(o){
   out.push(`positioned ${base.map((b,i)=>f(b+off3[i])).join('')}`);
   return out.join(' ');
 }
-// --- pratinjau 3D (proyeksi tegak; geser untuk memutar kamera) ---
 var SHAPES=[],CAM={az:35,el:25},loop3=0;
 function show3d(){
   cancelAnimationFrame(loop3);if($('vw').value!=='3d')return;
@@ -242,15 +226,13 @@ function setupView(){
   cv.onpointerdown=e=>{last=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
   cv.onpointermove=e=>{if(!last)return;CAM.az=CAM.az-(e.clientX-last[0])*.5;CAM.el=Math.max(-90,Math.min(90,CAM.el+(e.clientY-last[1])*.5));last=[e.clientX,e.clientY]};
   cv.onpointerup=cv.onpointercancel=()=>last=null;
-  $('sp').oninput=()=>{if($('sp').value!=='none')$('vw').value='3d';draw()};   // langsung tampilkan 3D agar putarannya terlihat
+  $('sp').oninput=()=>{if($('sp').value!=='none')$('vw').value='3d';draw()};
   $('pl').oninput=()=>{const p={XZ:[0,0,0],XY:[90,0,0],ZY:[90,-90,0]}[$('pl').value];if(p){$('rx').value=p[0];$('ry').value=p[1];$('rz').value=p[2]}draw()};
   ['rx','ry','rz'].forEach(i=>$(i).oninput=()=>{$('pl').value='bebas';draw()});
 }
   setupView();
   pick(); draw();
-// ===== bentuk dari gambar =====
 let PATH=null,IMG=null,strokes=[],autoPts=null;
-// garis pinggir bagian terbesar pada mask (penelusuran tetangga Moore)
 function contour(mask,W,H){
   const seen=new Uint8Array(W*H);let best=[],n=0;
   for(let s=0;s<W*H;s++){if(!mask[s]||seen[s])continue;const q=[s];seen[s]=1;
@@ -266,7 +248,6 @@ function contour(mask,W,H){
     out.push([x,y]);const p=d[(k+7)%8];b=d.findIndex(v=>v[0]===x+p[0]-nx&&v[1]===y+p[1]-ny);x=nx;y=ny}
   return out;
 }
-// titik berurutan -> x(t), y(t) dengan jarak sama sepanjang garis (y dibalik agar tegak)
 function toPath(P,c){
   if(!P||P.length<3)return null;
   const Q=[...P,P[0]],len=[0];for(let i=1;i<Q.length;i++)len.push(len[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));
@@ -281,17 +262,16 @@ function detect(){
   for(let i=0;i<W*H;i++){g.push(.3*a[4*i]+.6*a[4*i+1]+.1*a[4*i+2]);if(a[4*i+3]<128)clear=true}
   const th=+$('th').value,dark=g.map(v=>v<th);
   let edge=0,m=0;for(let x=0;x<W;x++)for(const y of[0,H-1]){edge+=dark[y*W+x];m++}
-  const inv=(edge>m/2)!==$('inv').checked;   // latar = warna yang dominan di tepi atas dan bawah
+  const inv=(edge>m/2)!==$('inv').checked;
   const mask=g.map((v,i)=>clear?a[4*i+3]>=128:dark[i]!==inv);
   autoParts=outlines(mask,W,H,+$('minp').value/100,$('holes').checked).map(o=>o.map(([x,y])=>[(x+.5)/2,(y+.5)/2]));
 }
-// garis luar tiap bagian, dari yang terbesar; bagian yang terlalu kecil diabaikan
 function outlines(mask,W,H,frac,holes){
   const out=[];let first=0;
   const flood=(m,start)=>{const q=[start];m[start]=false;for(let i=0;i<q.length;i++){const x=q[i]%W,y=q[i]/W|0;for(const[u,v]of[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const k=v*W+u;if(u>=0&&v>=0&&u<W&&v<H&&m[k]){m[k]=false;q.push(k)}}}return q.length};
   const take=(m,min,max)=>{while(out.length<max){const o=contour(m,W,H);if(!o)break;const n=flood(m,o[0][1]*W+o[0][0]);if(!first)first=n;else if(n<min())break;out.push(o)}};
   take(mask.slice(),()=>first*frac,holes?15:12);
-  if(holes){   // lubang: daerah latar yang tidak tersambung ke tepi gambar
+  if(holes){
     const m=mask.map(v=>!v);
     for(let x=0;x<W;x++)for(const y of[0,H-1])if(m[y*W+x])flood(m,y*W+x);
     for(let y=0;y<H;y++)for(const x of[0,W-1])if(m[y*W+x])flood(m,y*W+x);
@@ -300,7 +280,6 @@ function outlines(mask,W,H,frac,holes){
   return out;
 }
 let history=[],erased=false,cursor=null;
-// hapus bagian goresan di dalam lingkaran; sisa goresan terpotong menjadi beberapa bagian
 function erase(list,x,y,r){
   const out=[];
   for(const s of list){
@@ -310,7 +289,6 @@ function erase(list,x,y,r){
   }
   return out;
 }
-// goresan baru sesudah menghapus diselipkan di celah yang paling cocok (arahnya boleh dibalik)
 function insert(list,s){
   if(!list.length)return[s];
   const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let best;
@@ -318,7 +296,6 @@ function insert(list,s){
     for(const t of[s,[...s].reverse()]){const c=d(a,t[0])+d(t[t.length-1],b)-d(a,b);if(!best||c<best.c)best={c,i,t}}}
   return[...list.slice(0,best.i),best.t,...list.slice(best.i)];
 }
-// tampilan jiplak: zoom, putar, geser. Hanya cara melihat; titik disimpan dalam koordinat gambar asli.
 let view={z:1,a:0,x:0,y:0};
 const home=()=>{view={z:1,a:0,x:$('tc').width/2,y:$('tc').height/2};$('zm').value=1;$('rot').value=0};
 const toImage=([sx,sy],v,W,H)=>{const dx=(sx-W/2)/v.z,dy=(sy-H/2)/v.z,c=Math.cos(v.a),s=Math.sin(v.a);return[v.x+dx*c+dy*s,v.y-dx*s+dy*c]};
@@ -358,20 +335,18 @@ function setupImage(){
   const screen=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
   const pos=e=>toImage(screen(e),view,cv.width,cv.height);
   const inside=([x,y])=>[Math.min(cv.width,Math.max(0,x)),Math.min(cv.height,Math.max(0,y))];let start=null,move=null;
-  // ubah zoom/putar sambil menjaga titik gambar 'q' tetap berada di posisi layar 's'
   const place=(q,s,z,a)=>{view={z:Math.min(12,Math.max(.5,z)),a,x:0,y:0};const p=toImage(s,view,cv.width,cv.height);view.x=q[0]-p[0];view.y=q[1]-p[1];
     $('zm').value=view.z;$('rot').value=((view.a*180/Math.PI)%360+540)%360-180;refresh()};
   const mid=()=>{const[a,b]=[...touch.values()];return{s:[(a[0]+b[0])/2,(a[1]+b[1])/2],d:Math.hypot(b[0]-a[0],b[1]-a[1])||1,g:Math.atan2(b[1]-a[1],b[0]-a[0])}};
   const rub=p=>{const next=erase(strokes,p[0],p[1],$('er').value/view.z);if(JSON.stringify(next)!==JSON.stringify(strokes)){strokes=next;erased=true}};
   cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);stroke=null;touch.set(e.pointerId,screen(e));
-    if(touch.size===2){   // dua jari: batalkan goresan yang baru mulai, lalu cubit/putar
+    if(touch.size===2){
       if(down){back();down=false;stroke=null}
       drag=null;const m=mid();pinch={...m,q:toImage(m.s,view,cv.width,cv.height),z:view.z,a:view.a};return}
     if(touch.size>2)return;
     if($('im').value!=='manual')return;const tool=$('tool').value;cursor=inside(pos(e));
     if(tool==='pilih'){const i=hitPart(pos(e),15/view.z);if(i<0)return;parts[cur]=strokes;cur=i;strokes=parts[cur];save();down=true;move=cursor;$('part').value=cur;refresh();return}
     save();down=true;start=cursor;
-    // kotak dan elips selalu menjadi bagian sendiri
     if((tool==='kotak'||tool==='elips')&&strokes.flat().length){parts[cur]=strokes;parts.push([]);cur=parts.length-1;strokes=parts[cur];erased=false}
     if(tool==='hapus')rub(cursor);else{stroke=[cursor];strokes=[...strokes,stroke]}refresh()};
   cv.onpointermove=e=>{if(touch.has(e.pointerId))touch.set(e.pointerId,screen(e));
@@ -398,17 +373,14 @@ function setupImage(){
     const k=600/Math.max(IMG.width,IMG.height);cv.width=Math.max(2,Math.round(IMG.width*k));cv.height=Math.max(2,Math.round(IMG.height*k));
     strokes=[];parts=[strokes];cur=0;history=[];erased=false;autoParts=[];$('part').textContent='';home();source()};
   $('file').oninput=()=>openImage($('file').files[0]);
-  // tempel gambar: Ctrl+V di mana saja, atau tekan lama di kotak 'Tempel' (HP)
   document.addEventListener('paste',e=>{const data=e.clipboardData;if(!data)return;
     const item=[...data.items].find(i=>i.kind==='file'&&i.type.startsWith('image/'));
     if(!item){if(e.target===$('pb')){e.preventDefault();$('msg').textContent='Papan klip tidak berisi gambar. Salin gambarnya (bukan tautannya), lalu tempel lagi.'}return}
     e.preventDefault();const blob=item.getAsFile();
     if($('src').value!=='gambar'){$('src').value='gambar';$('n').value=1;$('N').value=30;source()}
     openImage(blob)});
-  // teks data:image/... berisi gambarnya sendiri: diurai langsung tanpa jaringan
   const dataBlob=u=>{try{const i=u.indexOf(','),head=u.slice(0,i),raw=u.slice(i+1),bin=/;base64/i.test(head)?atob(raw.replace(/\s/g,'')):decodeURIComponent(raw);
     return i<0?null:new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:head.slice(5).split(';')[0]})}catch(e){return null}};
-  // alamat data:image yang ditempel di mana saja juga dibuka
   document.addEventListener('paste',e=>{const t=(e.clipboardData?.getData('text')||'').trim();if(!/^data:image\//i.test(t)||e.target===$('url')||e.target===$('code'))return;
     const b=dataBlob(t);e.preventDefault();if(!b){$('msg').textContent='Teks gambarnya rusak. Salin ulang sampai habis.';return}
     if($('src').value!=='gambar'){$('src').value='gambar';$('n').value=1;$('N').value=30;source()}openImage(b)});
@@ -418,7 +390,6 @@ function setupImage(){
     catch(e){$('msg').textContent='Alamat ini tidak bisa diambil: diblokir oleh halaman claude.ai atau oleh situs gambarnya. Salin gambarnya lalu tempel.'}};
   ['src','im','th','inv'].forEach(i=>$(i).oninput=()=>{if(i==='src'&&$('src').value==='gambar'){$('n').value=1;$('N').value=30}source(i==='th')});
   $('er').oninput=()=>refresh();
-  // joystick: makin jauh ditarik, makin cepat tampilan bergeser ke arah itu
   const joy=$('joy'),knob=$('knob');let push=null,run=0,prev=0;
   const lean=e=>{const r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=Math.hypot(dx,dy),k=m>34?34/m:1;push=[dx*k/34,dy*k/34];knob.style.transform=`translate(${dx*k}px,${dy*k}px)`};
   const step=now=>{if(!push)return;const sp=350*Math.min(.05,(now-prev)/1000);prev=now;const p=toImage([cv.width/2+push[0]*sp,cv.height/2+push[1]*sp],view,cv.width,cv.height);
@@ -430,10 +401,8 @@ function setupImage(){
   $('rot').oninput=()=>center(view.z,$('rot').value*Math.PI/180);
   home();
 }
-// ===== editor: urungkan menyeluruh, bentuk siap pakai, pilih & ubah bagian =====
 function save(){parts[cur]=strokes;history.push({parts:parts.slice(),cur,erased});if(history.length>80)history.shift()}
 function back(){const s=history.pop();if(!s)return false;parts=s.parts.slice();cur=s.cur;erased=s.erased;strokes=parts[cur];$('part').textContent='';return true}
-// bentuk dari titik tekan a ke titik geser b
 function shapePoints(tool,a,b){
   if(tool==='garis')return[a,b];
   if(tool==='kotak')return[a,[b[0],a[1]],b,[a[0],b[1]],a];
@@ -441,7 +410,6 @@ function shapePoints(tool,a,b){
   return Array.from({length:73},(_,i)=>[cx+rx*Math.cos(i*Math.PI/36),cy+ry*Math.sin(i*Math.PI/36)]);
 }
 const boxOf=P=>{const x=P.map(p=>p[0]),y=P.map(p=>p[1]);return[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]};
-// bagian yang kena ketuk: dekat garisnya, atau kotaknya yang paling kecil yang memuat titik itu
 function hitPart(p,r){
   let near=-1,best=r,inside=-1,area=Infinity;
   parts.forEach((list,i)=>{const P=(i===cur?strokes:list).flat();if(!P.length)return;
@@ -450,7 +418,6 @@ function hitPart(p,r){
   return near>=0?near:inside;
 }
 const mapStrokes=(list,fn)=>list.map(s=>s.map(fn));
-// ubah bagian terpilih di sekitar titik tengahnya
 function change(kind){
   if(!strokes.flat().length)return;save();
   if(kind==='copy'){parts.push(mapStrokes(strokes,([x,y])=>[x+25,y+25]));cur=parts.length-1;strokes=parts[cur];$('part').textContent=''}
@@ -473,7 +440,6 @@ function setupEditor(){
 setupImage();
 setupEditor();
 
-// ===== simpan dan muat =====
 const KEYS=['src','fx','fy','n','N','sz','pl','X','Y','Z','md','K','m','lim','jp','sa','cp','im','th','minp','vw','rx','ry','rz','sp','sps','cm','en','ox','oy','oz'],STORE='cct-bentuk';
 const round=list=>list&&list.map(p=>p.map(v=>Math.round(v*100)/100));
 function snapshot(){
