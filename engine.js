@@ -1,14 +1,11 @@
-// Mesin hitung (tanpa DOM). Dipakai halaman DAN worker.js
 const f = Math.fround, D = Math.PI / 180, BIG = 100000, SEL = '@e[type=armor_stand,name=parametric]';
 var TAIL = '';
-  // bidang: PL[0] memetakan (x,y) ke titik mendatar, PL[1] cermin akhir, PL[2] membaca hasil (kanan, atas)
   const PL = {
     XZ: [(x, y) => [x, -y], null, (a, b, c) => [a, -c], ['X', 'Z', -1]],
     XY: [(x, y) => [-x, y], 'rotated 0 -45', (a, b, c) => [a, b], ['X', 'Y', 1]],
     ZY: [(x, y) => [y, -x], 'rotated -90 -45', (a, b, c) => [c, b], ['Z', 'Y', 1]]
   };
   const NAMES = ['floor', 'asin', 'acos', 'atan', 'sqrt', 'sign', 'abs', 'exp', 'log', 'sin', 'cos', 'tan', 'min', 'max', 'pi', 't'];
-  // jalur dari gambar: {S: 720 titik, sumbu: 0|1, c: pusat}
   function jalur({S, sumbu, c}) {
     return t => {const u = ((t / (2 * Math.PI)) % 1 + 1) % 1 * 720, i = Math.floor(u) % 720, r = u - Math.floor(u), v = S[i][sumbu] + (S[(i + 1) % 720][sumbu] - S[i][sumbu]) * r; return sumbu ? c - v : v - c};
   }
@@ -36,7 +33,6 @@ var TAIL = '';
     return T;
   }
   const off = v => v ? '~' + v : '~';
-  // pecah command: posisi sementara dititipkan di stand itu sendiri, lalu dibaca command block berikutnya
   let CMDS = [], LIM = 5000, SETUP = '';
   function split(segs, X, Y, Z, end) {
     if (TAIL) segs = [...segs, TAIL];
@@ -49,7 +45,6 @@ var TAIL = '';
   function build(T, pl, X, Y, Z, end, big = BIG, alt = false) {
     if (!T.length) throw 'Kurvanya kosong. Cek rumusnya.';
     const back = [], add = ([m, A, ph]) => m ? `rotated as @s rotated ~${ph} ~ positioned ^^^${A.toFixed(4)}` : `rotated ${ph} 0 positioned ^^^${A.toFixed(4)}`;
-    // alt: titik jauh bergantian di +big dan -big, supaya galat pantulan berurutan saling mengurangi
     let sg = -1; const flip = rot => {sg = alt ? -sg : 1; return `${rot} positioned ^^^${sg * big} facing 0 0 0 positioned ^^^${2 * big} ${rot} positioned ^^^${sg * big}`};
     const peel = () => {T.filter(t => t[0] === 0 || t[0] === 1).forEach(t => back.push(add(t))); T = T.filter(t => t[0] !== 0 && t[0] !== 1)};
     const mirror = st => {back.push(flip(st ? 'rotated as @s' : 'rotated 0 0')); T = T.map(([m, A, ph]) => [st ? 2 - m : -m, A, -ph]); peel()};
@@ -60,8 +55,7 @@ var TAIL = '';
     CMDS = split(back, X, Y, Z, end);
     return `/execute as ${SEL} positioned 0 0 0 ${back.join(' ')} ${TAIL || `positioned ${off(X)}${off(Y)}${off(Z)}`} run ${end}`;
   }
-  // simulasi teks command (float32)
-  let RUN_CMD, RUN_W;   // hasil pecahan command terakhir
+  let RUN_CMD, RUN_W;
   function run(cmd, s) {
     if (cmd !== RUN_CMD) {RUN_W = cmd.split(' run ')[0].replace(/(~[^ ~]*)(~[^ ~]*)(~[^ ~]*)$/, '$1 $2 $3').replace(/@e\[[^\]]*\]/g, 'S').split(' ').slice(1); RUN_CMD = cmd}
     const w = RUN_W; let P = [0, 0, 0], y = 0, p = 0, i = 0, n = 0;
@@ -80,7 +74,6 @@ var TAIL = '';
     }
     return P;
   }
-  // mode titik banyak: garis MEF sepanjang X, posisi X jadi t, kurva disusun di Z-Y lalu dicermin ke bidang pilihan
   const L = 64, B = 100000, NEST = '@e[name=nested]';
   const MANY = {ZY: [(x, y) => [x, y], []], XY: [(x, y) => [x, -y], ['rotated -45 0']], XZ: [(x, y) => [-x, y], ['rotated -45 0', 'rotated 0 -45']]};
   function buildMany(T, o, big = B, alt = false) {
@@ -96,7 +89,6 @@ var TAIL = '';
     for (let i = 0; i < Math.abs(lo); i++)out.push(lo < 0 ? down : up);
     out.push('positioned 0 ~ ~');
     MANY[o.pl][1].forEach(r => out.push(flip(r, 'facing 0 0 0', BIG)));
-    // atur jarak dan arah tiap pencerminan menurut urutannya (alt: bergantian +big, -big)
     let k = 0; const cermin = /positioned \^\^\^100000 (.*?) positioned \^\^\^200000 (.*?) positioned \^\^\^100000(?!\d)/g;
     out.forEach((s, i) => out[i] = s.replace(cermin, (_, a, b) => {const d = alt && k++ % 2 ? -big : big; return `positioned ^^^${d} ${a} positioned ^^^${2 * big} ${b} positioned ^^^${d}`}));
     const here = ` positioned ${off(o.X)}${off(o.Y)}${off(o.Z)}`, full = `/execute positioned 0 0 0 ${out.join(' ')}${TAIL ? ' ' + TAIL : here} run ${o.m}`;
@@ -104,7 +96,6 @@ var TAIL = '';
     if (full.length > LIM) splitMany(out, o, here);
     return full;
   }
-  // terlalu panjang: tiap titik garis jadi satu stand 'titik'. X-nya menyimpan t, Y-Z menyimpan hasil sementara.
   function splitMany(out, o, here) {
     const bits = Math.log2(o.K), who = '/execute as @e[type=armor_stand,name=titik] at @s positioned ';
     SETUP = `/execute positioned 0 0 0 ${out.slice(0, bits).join(' ')}${here} run summon armor_stand ~~~ ~~ none titik`;
@@ -114,7 +105,6 @@ var TAIL = '';
     (TAIL ? [...out.slice(bits + 1), TAIL] : out.slice(bits + 1)).forEach(s => {if ((cur + ' ' + s).length + Math.max(save.length, last.length) > LIM) {CMDS.push(cur + save); cur = next} cur += ' ' + s});
     CMDS.push(cur + last);
   }
-  // blok yang terisi: posisi dibulatkan ke bawah (pusat gambar ada di tengah blok)
   function cellsOf(pts, pl) {
     const s = new Map(); pts.forEach(([a, b]) => {const u = Math.floor(a + .5), v = pl === 'XZ' ? -Math.floor(.5 - b) : Math.floor(b + .5); s.set(u + ',' + v, [u, v])});
     return [...s.values()];
@@ -129,7 +119,6 @@ var TAIL = '';
     const pts = []; let err = 0;
     if (many) {
       const bits = Math.log2(o.K);
-      // coba beberapa jarak pantul pada sampel titik, pakai yang galatnya paling kecil
       let best;
       for (const [big, alt] of [[B, false], [B, true], [50000, true], [20000, true], [10000, true]]) {
         const c = buildMany(T, o, big, alt); let e = 0;
@@ -140,7 +129,7 @@ var TAIL = '';
         }
         if (!best || e < best.e) best = {e, big, alt};
       }
-      const {big, alt} = best, cmd = buildMany(T, o, big, alt);   // build terakhir juga mengisi CMDS
+      const {big, alt} = best, cmd = buildMany(T, o, big, alt);
       for (let j = 0; j < o.K; j++) {
         const side = i => (j >> (bits - 1 - i)) & 1 ? 1 : -1; let hx = 0; for (let i = 0, w = L / 2; i < bits; i++, w /= 2)hx -= side(i) * w;
         const P = run(cmd, i => side(i) > 0 ? 90 : 270), a = P[0] - o.X - .5, b = P[1] - o.Y, c = P[2] - o.Z - .5, q = o.pl === 'ZY' ? [c, b] : o.pl === 'XY' ? [a, b] : [a, -c], t = o.n * 4 * Math.atan2(L, hx);
@@ -148,7 +137,6 @@ var TAIL = '';
       }
       return {T, big, alt, cmd, pts, err, many, block, cells: block ? cellsOf(pts, o.pl) : []};
     }
-    // coba beberapa jarak pantul, pakai yang galat simulasinya paling kecil (yang pertama = cara lama)
     let best;
     for (const [big, alt] of [[BIG, false], [BIG, true], [50000, true], [20000, true], [10000, true]]) {
       const c = build(T, o.pl, o.X, o.Y, o.Z, o.m, big, alt); let e = 0;
@@ -161,14 +149,12 @@ var TAIL = '';
     if (block) for (let s = 0; s < 360; s += step) {const P = run(cmd, s); tick.push(PL[o.pl][2](P[0] - o.X - .5, P[1] - o.Y, P[2] - o.Z - .5))}
     return {T, big, alt, cmd, pts, err, step, block, cells: block ? cellsOf(tick, o.pl) : []};
   }
-  // vektor: [frekuensi, panjang, sudut awal], diurutkan dari yang terpanjang (frekuensi 0 paling awal)
 function vectors(o){
   const x=parse(o.fx),y=parse(o.fy);let far=0;
   for(let i=0;i<=1440;i++){const t=2*Math.PI*o.n*i/1440;far=Math.max(far,Math.hypot(x(t),y(t)))}
   const k=o.sz/(o.far||far);
   return terms(t=>[x(t)*k,y(t)*k],o.n,o.N,.01).map(([m,A,ph])=>[m,A,(ph+90)*D]).sort((a,b)=>(a[0]!==0)-(b[0]!==0)||b[1]-a[1]);
 }
-// format LaTeX Desmos (mode derajat): V_k = [vector(pangkal,ujung), ...]
 function desmos(V,n,copies){
   const num=v=>String(+v.toFixed(3)),par=s=>`\\left(${s}\\right)`,out=[];
   for(let k=0;k<copies;k++){
@@ -180,7 +166,6 @@ function desmos(V,n,copies){
       return`\\operatorname{vector}${par(from+','+par(`${x},${y}`))}`;
     });
     out.push(`V_{${k+1}}=\\left[${list.join(',')}\\right]`);
-    // titik ujung: X(t), Y(t), lalu (X(t),Y(t))
     const s=copies>1?`_{${k+1}}`:'',fn=v=>`${v}${s}${par('t')}`;
     out.push(`${fn('X')}=${x.replace(/T/g,'t')}`,`${fn('Y')}=${y.replace(/T/g,'t')}`,par(`${fn('X')},${fn('Y')}`));
   }
