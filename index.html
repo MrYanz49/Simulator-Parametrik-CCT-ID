@@ -1,0 +1,570 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+
+
+
+<script>try {if (localStorage.getItem('cct-mode') === 'dark') document.documentElement.dataset.mode = 'dark'} catch (e) { }</script>
+<header>
+  <h1>Simulator Kurva Parametrik</h1><span>Gambar kurva parametrik atau jiplakan gambar dengan command /execute dan
+    armor stand.</span>
+</header>
+<main>
+  <aside>
+    <details class="pn">
+      <summary>Cara pakai</summary>
+      <p><b>Langkah cepat</b></p>
+      <ol>
+        <li>Pilih <b>Sumber bentuk</b>: Rumus, Gambar / kanvas sendiri, atau Model 3D.</li>
+        <li>Atur ukuran, arah, dan pusat.</li>
+        <li>Salin <b>Daftar command</b> dan pasang di game sesuai urutan nomornya.</li>
+      </ol>
+      <p><b>Rumus</b></p>
+      <ul>
+        <li>x(t) dan z(t) adalah bidang tanah. y(t) adalah ketinggian: kosong berarti 2D, diisi berarti 3D.</li>
+        <li>t berjalan dari 0 sampai 360° (2π) kali <b>Putaran t</b>. Kalau ada pecahan seperti cos(13t/3), isi Putaran
+          t = 3.</li>
+        <li><b>Detail</b> adalah frekuensi gelombang tertinggi. Naikkan kalau selisihnya besar; command bisa makin
+          panjang.</li>
+        <li>Fungsi: sin, cos, tan, asin, acos, atan, sqrt, abs, exp, log, sign, floor, min(a,b), max(a,b), pi, + − * / ^
+          dan kurung.</li>
+        <li>Tanda * boleh dihilangkan (2t, 2sin(t), tt). Antar angka wajib ditulis, misalnya 2*3.</li>
+      </ul>
+      <p><b>Gambar dan kanvas</b></p>
+      <ul>
+        <li>Unggah atau tempel gambar, lalu jiplak sendiri atau pakai <b>Deteksi otomatis</b> (cocok untuk siluet
+          berlatar polos; bisa mengambil lubang). <b>Edit hasil ini</b> mengubah hasil deteksi.</li>
+        <li><b>Buat kanvas kosong</b> untuk menggambar sendiri. Alat: pena, garis, kotak, elips, penghapus, pilih dan
+          pindahkan bagian.</li>
+        <li>Tiap potongan menjadi satu bagian. Tekan <b>Tambah bagian</b> sebelum menggambar potongan baru. Warna bagian
+          diganti di daftar bawah kanvas.</li>
+        <li>Zoom: roda mouse atau cubit. Geser: joystick di pojok area gambar. Besar hasil di game mengikuti Ukuran,
+          bukan besar gambar.</li>
+      </ul>
+      <p><b>Model 3D</b></p>
+      <ul>
+        <li>Unggah .obj, pilih contoh, atau gambar rusuk di Area model. Seret untuk memutar.</li>
+        <li><b>Dipisah otomatis</b>: tiap lintasan jadi bagian berwarna dengan armor stand sendiri. Klik nama bagian
+          untuk menyorotnya.</li>
+        <li><b>Satu parametric</b>: satu armor stand melewati semua rusuk (hanya jika modelnya tersambung).</li>
+        <li>Maksimal 24 bagian, jadi pakai model low-poly.</li>
+      </ul>
+      <p><b>Mode gambar</b></p>
+      <ul>
+        <li><b>1 titik</b>: armor stand berputar, gambar muncul sedikit demi sedikit. Pemutar di Repeat (Always Active),
+          penggambar di Chain. Banyak pemutar membuatnya lebih cepat.</li>
+        <li><b>Titik banyak</b>: seluruh garis sekaligus, hanya untuk bentuk 2D.</li>
+        <li>Command yang melewati batas karakter otomatis dipecah. Pasang berurutan.</li>
+      </ul>
+      <p><b>Tempat dan gerak</b></p>
+      <ul>
+        <li>Pusat berupa koordinat atau entity (bawaan bernama central). Offset menggeser dari pusat, slider Putar
+          mengubah arah, dan Animasi putar memutar bentuk di game.</li>
+        <li>Pasang armor stand di chunk yang selalu termuat. Sebelum memasang ulang, hapus stand lama (contoh: /kill
+          @e[name=parametric]).</li>
+        <li>Koordinat pusat bulat berarti tengah blok (X dan Z ditambah 0,5). Mode block menampilkan kotak sesuai blok
+          yang terpasang.</li>
+      </ul>
+      <p>Pratinjau dan angka selisih berasal dari simulasi, jadi tetap cek hasilnya di game. <b>Simpan</b> menyimpan di
+        browser; pakai <b>Kode simpanan</b> untuk cadangan.</p>
+    </details>
+    <div class="grp">Bentuk</div>
+    <div class="pn">
+      <h2>Mode</h2><select id="md" aria-label="Mode gambar">
+        <option value="satu">1 titik (1 armor stand berputar)</option>
+        <option value="banyak">Titik banyak (2 armor stand, sekaligus)</option>
+      </select>
+      <label id="kl" hidden>Jumlah titik<select id="K">
+          <option>32</option>
+          <option>64</option>
+          <option selected>128</option>
+          <option>256</option>
+          <option>512</option>
+        </select></label>
+      <div id="pm"><label>Jumlah pemutar (disebar rata)<input id="jp" type="number" min="1" max="100" value="1"></label>
+        <label>Sudut awal tiap pemutar (derajat, pisahkan koma)<input id="sa" value="0"></label>
+        <label><input type="checkbox" id="ss" style="width:auto"> Samakan kecepatan rotasi</label>
+        <label id="svl" hidden>Kecepatan rotasi (derajat per tick)<input id="sv" type="number" step="0.1" min="-45"
+            max="45" value="1"></label>
+      </div>
+    </div>
+    <div class="pn">
+      <h2>Sumber bentuk</h2><select id="src" aria-label="Sumber bentuk">
+        <option value="rumus">Rumus</option>
+        <option value="gambar">Gambar / kanvas sendiri</option>
+        <option value="model">Model 3D</option>
+      </select>
+      <div id="mdl" hidden><label>Unggah .obj<input id="mdf" type="file" accept=".obj"></label><label>Contoh
+          model<select id="mde"></select></label><label>Cara gambar<select id="mdm">
+            <option value="split">Dipisah otomatis</option>
+            <option value="one">Satu parametric</option>
+          </select></label>
+        <p id="mdi" style="font-size:12px;color:var(--mut)"></p>
+      </div>
+      <div id="ip" hidden><label>Ukuran kanvas<select id="cs">
+            <option value="1200x800">Lebar</option>
+            <option value="1200x1200">Persegi</option>
+            <option value="900x1200">Tinggi</option>
+          </select></label><button id="blank">Buat kanvas kosong</button>
+        <div id="pb" contenteditable="true" role="textbox" aria-label="Tempel gambar di sini"
+          data-hint="Tempel gambar di sini (tekan lama, atau Ctrl+V)"
+          style="border:2px dashed var(--ln);border-radius:6px;padding:12px;margin:6px 0;text-align:center;min-height:44px">
+        </div><label>Alamat gambar<input id="url" type="url" placeholder="https://..."></label><button id="get">Ambil
+          gambar</button><label>Gambar<input id="file" type="file" accept="image/*"></label>
+        <label>Cara ambil garis<select id="im">
+            <option value="manual">Jiplak sendiri</option>
+            <option value="auto">Deteksi otomatis (siluet)</option>
+          </select></label>
+        <label>Bagian terpilih<select id="part"></select></label>
+        <div id="ao" hidden><label><input id="holes" type="checkbox" style="width:auto"> Gambar juga lubang di dalam
+            bentuk</label><label>Abaikan bagian kecil (% dari bagian terbesar)<input id="minp" type="range" min="0"
+              max="30" value="2"></label><label>Ambang terang gelap<input id="th" type="range" min="1" max="254"
+              value="128"></label><label><input id="inv" type="checkbox" style="width:auto"> Balik bentuk dan
+            latar</label><button id="edit">Edit hasil ini</button></div>
+        <label>Zoom<input id="zm" type="range" min="0.5" max="12" step="0.1" value="1"></label><label>Putar
+          tampilan<input id="rot" type="range" min="-180" max="180" value="0"></label>
+        <div>Geser gambar</div>
+        <div id="joy" role="application" aria-label="Joystick geser gambar"
+          style="width:112px;height:112px;margin:6px auto;border-radius:50%;background:var(--code);border:2px solid var(--ln);position:relative;touch-action:none;cursor:grab">
+          <span id="knob"
+            style="position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:var(--ac);pointer-events:none"></span>
+        </div><button id="fit">Reset tampilan</button>
+        <div id="mo"><button id="addp">Tambah bagian</button><button id="delp">Hapus bagian
+            ini</button><label>Alat<select id="tool">
+              <option value="pena">Pena (bebas)</option>
+              <option value="garis">Garis lurus</option>
+              <option value="kotak">Kotak</option>
+              <option value="elips">Lingkaran / elips</option>
+              <option value="pilih">Pilih &amp; pindahkan bagian</option>
+              <option value="hapus">Penghapus</option>
+            </select></label>
+          <div id="selbox" hidden><button id="t_big">Perbesar</button><button id="t_small">Perkecil</button><button
+              id="t_rl">Putar kiri</button><button id="t_rr">Putar kanan</button><button id="t_fx">Cermin
+              ↔</button><button id="t_fy">Cermin ↕</button><button id="t_dup">Gandakan</button></div><label>Ukuran
+            penghapus<input id="er" type="range" min="5" max="60" value="18"></label><button
+            id="undo">Urungkan</button><button id="wipe">Kosongkan</button>
+        </div>
+      </div>
+    </div>
+    <div class="pn">
+      <h2>Rumus dan detail</h2>
+      <label>Contoh<select id="ex"></select></label>
+      <label>x(t)<textarea id="fx" rows="2"></textarea></label>
+      <label>y(t) : ketinggian (kosongkan untuk 2D)<textarea id="fy" rows="2"></textarea></label>
+      <label>z(t)<textarea id="fz" rows="2"></textarea></label>
+      <label>Putaran t (×360°)<input id="n" type="number" min="1" max="20" value="1"></label>
+      <label>Detail (1–100)<input id="N" type="number" min="1" max="100" value="16"></label>
+    </div>
+    <div class="grp">Posisi, Skala dan Rotasi</div>
+    <div class="pn">
+      <div class="sec">
+        <h3>Ukuran dan arah</h3>
+        <label>Ukuran: jarak terjauh dari pusat (blok, 1–100)<input id="sz" type="number" min="1" max="100"
+            value="16"></label>
+        <label>Bidang<select id="pl">
+            <option value="XZ">Mendatar (X–Z)</option>
+            <option value="XY">Tegak menghadap utara/selatan (X–Y)</option>
+            <option value="ZY">Tegak menghadap timur/barat (Z–Y)</option>
+            <option value="bebas">Bebas (diatur slider)</option>
+          </select></label>
+        <label class="deg"><span>Putar X / miringkan (<output id="vx">0</output>°)</span><input id="rx" type="range"
+            min="-180" max="180" value="0"></label>
+        <label class="deg"><span>Putar Y / arah (<output id="vy">0</output>°)</span><input id="ry" type="range"
+            min="-180" max="180" value="0"></label>
+        <label class="deg"><span>Putar di bidang gambar (<output id="vz">0</output>°)</span><input id="rz" type="range"
+            min="-180" max="180" value="0"></label>
+      </div>
+      <div class="sec">
+        <h3>Animasi putar</h3>
+        <label>Animasi putar di game<select id="sp">
+            <option value="none">Tidak</option>
+            <option value="roda">Seperti roda (di bidang gambar)</option>
+            <option value="meja">Seperti meja putar (sumbu tegak)</option>
+          </select></label>
+        <label id="spl">Kecepatan putar (derajat per tick)<input id="sps" type="number" min="-30" max="30"
+            value="2"></label>
+      </div>
+      <div class="sec">
+        <h3>Pusat bentuk</h3>
+        <label>Jenis pusat<select id="cm">
+            <option value="abs">Koordinat absolut</option>
+            <option value="ent">Entity</option>
+          </select></label>
+        <label id="enl">Nama entity pusat<input id="en" value="central"></label>
+        <p id="xyz"></p>
+        <label>Pusat X<input id="X" type="number" value="0"></label>
+        <label>Pusat Y<input id="Y" type="number" value="0"></label>
+        <label>Pusat Z<input id="Z" type="number" value="0"></label>
+      </div>
+      <div class="sec">
+        <h3>Geser dari pusat (offset)</h3>
+        <label>Offset X<input id="ox" type="number" value="0"></label>
+        <label>Offset Y<input id="oy" type="number" value="0"></label>
+        <label>Offset Z<input id="oz" type="number" value="0"></label>
+      </div>
+      <div class="sec">
+        <h3>Gambar dan command</h3>
+        <label>Digambar dengan<select id="m">
+            <option value="particle minecraft:endrod ~~~">particle</option>
+            <option value="setblock ~~~ stone">block</option>
+          </select></label>
+        <label id="ptl">Jenis particle (terlama ke tersingkat)<select id="pt">
+            <option value="minecraft:candle_flame_particle">candle_flame · 9–11,5 dtk · diam</option>
+            <option value="minecraft:obsidian_tear_particle">obsidian_tear · 10 dtk · diam 1–5 dtk lalu jatuh</option>
+            <option value="minecraft:campfire_tall_smoke_particle">campfire_tall_smoke · 9 dtk · naik, bentuk melar
+            </option>
+            <option value="minecraft:campfire_smoke_particle">campfire_smoke · 5 dtk · naik, bentuk melar</option>
+            <option value="minecraft:lava_drip_particle">lava_drip · 5 dtk · diam 2 dtk lalu jatuh</option>
+            <option value="minecraft:water_drip_particle">water_drip · sampai 5 dtk · diam 2 dtk lalu jatuh</option>
+            <option value="minecraft:endrod">endrod · 3–3,6 dtk · turun pelan</option>
+            <option value="minecraft:shulker_bullet">shulker_bullet · 3–3,6 dtk · turun pelan</option>
+            <option value="minecraft:villager_happy">villager_happy · 1–5 dtk · hampir diam</option>
+            <option value="minecraft:basic_flame_particle">basic_flame · 0,6–2 dtk · diam</option>
+            <option value="minecraft:blue_flame_particle">blue_flame · 0,6–2 dtk · diam</option>
+            <option value="minecraft:green_flame_particle">green_flame · 0,6–2 dtk · diam</option>
+            <option value="minecraft:redstone_wire_dust_particle">redstone_wire_dust · 0,4–2 dtk · menyebar</option>
+            <option value="minecraft:basic_smoke_particle">basic_smoke · 0,4–1,4 dtk · naik</option>
+            <option value="minecraft:heart_particle">heart · 0,2–1,5 dtk · naik sedikit</option>
+            <option value="minecraft:balloon_gas_particle">balloon_gas · 0,75–0,9 dtk · hampir diam</option>
+          </select></label>
+        <label>Batas karakter per command block<input id="lim" type="number" min="1000" max="32767"
+            value="5000"></label>
+      </div>
+    </div>
+    <div class="grp">Simpan dan Muat</div>
+    <div class="pn"><label>Nama<input id="sn" value="bentuk 1"></label><button id="save">Simpan</button>
+      <label>Tersimpan di browser ini<select id="sl"></select></label><button id="load">Muat</button><button
+        id="del">Hapus</button>
+      <label>Kode simpanan (untuk cadangan atau pindah perangkat)<textarea id="code" rows="3"></textarea></label><button
+        id="exp">Buat dan salin kode</button><button id="imp">Muat dari kode</button>
+      <p id="sm" role="status"></p>
+    </div>
+  </aside>
+  <section>
+    <div class="pn" id="tp" hidden>
+      <h2>Area gambar</h2><canvas id="tc" width="600" height="400"
+        style="aspect-ratio:auto;touch-action:none;cursor:crosshair" aria-label="Area jiplak"></canvas>
+    </div>
+    <div class="pn">
+      <div class="tabs" role="tablist" aria-label="Tampilan"><button id="t2" role="tab">2D</button><button id="t3"
+          role="tab">3D</button></div>
+      <p id="msg" role="status"></p><select id="vw" aria-label="Tampilan" hidden>
+        <option value="2d">2D</option>
+        <option value="3d">3D</option>
+      </select><canvas id="c3" width="800" height="800" hidden style="touch-action:none;cursor:grab"
+        aria-label="Pratinjau 3D"></canvas><canvas id="c" width="800" height="800"></canvas>
+
+      <label><input type="checkbox" id="ep" style="width:auto"> Tampilkan vektor berputar (episiklus, mode 1
+        titik)</label>
+      <p id="ep3" hidden style="margin:4px 0;font-size:12px;color:var(--mut)">⚠ Rumus 3D (y(t) diisi): vektor tidak
+        ditampilkan di 2D. Buka tab 3D untuk melihatnya.</p>
+      <label id="epl" hidden>Bagian yang diperiksa<select id="epp"></select></label>
+    </div>
+    <div class="pn">
+      <h2>Daftar command</h2>
+      <div id="fnbox"><label>Nama function<input id="fnm" value="curve" maxlength="30"></label>
+        <button id="dl" type="button">Unduh .mcpack</button>
+        <p id="fni"></p>
+        <label><input type="checkbox" id="edc" style="width:auto"> Edit command langsung</label>
+        <button id="edr" type="button">Kembalikan ke asli</button>
+        <p id="edi" role="status"></p>
+        <p id="fnm2" role="status"></p>
+      </div>
+      <div id="list"></div>
+    </div>
+    <div class="pn" id="ds" hidden>
+      <h2>Desmos: vector per vector</h2>
+      <p>Ubah Desmos ke mode <b>derajat</b>, tempel semua baris, lalu buat slider <b>T</b> dari 0 sampai <b
+          id="dn"></b>. Baris yang memakai <b>t</b> kecil adalah garis hasilnya: atur batasnya 0 sampai angka yang sama
+        (atau sampai T supaya garisnya mengikuti vektor).</p>
+      <label>Salinan yang diputar (1–12)<input id="cp" type="number" min="1" max="12" value="1"></label>
+      <textarea id="dt" rows="10" readonly></textarea>
+    </div>
+  </section>
+</main>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>
+  /* Hanya memperbesar tampilan #tc sesuai ruang; rasio dan resolusi kanvas tetap */
+  (() => {
+    const cv = document.getElementById('tc'), box = document.getElementById('tcbox') || cv.parentElement;
+    const fit = () => {
+      const w = box.clientWidth; if (!w) return; const h = Math.max(320, innerHeight - 240);
+      cv.style.setProperty('width', Math.min(w, h * cv.width / cv.height) + 'px', 'important')
+    };
+    new ResizeObserver(() => requestAnimationFrame(fit)).observe(box); new MutationObserver(fit).observe(cv, {attributes: true, attributeFilter: ['width', 'height']}); addEventListener('resize', fit); fit()
+  })();
+</script>
+
+
+
+<script>
+  (() => {
+    const r = document.documentElement, b = document.createElement('button'); b.id = 'mode'; b.type = 'button';
+    const label = () => b.textContent = r.dataset.mode === 'dark' ? '\u2600 Terang' : '\u263E Gelap';
+    b.onclick = () => {
+      const m = r.dataset.mode === 'dark' ? 'light' : 'dark'; r.dataset.mode = m; label();
+      try {localStorage.setItem('cct-mode', m)} catch (e) { }
+      if (typeof draw === 'function') draw(); if (typeof refresh === 'function') refresh()
+    };
+    label(); document.querySelector('header').append(b)
+  })();
+</script>
+
+<script>
+  // ===== Model 3D: rusuk .obj -> lintasan -> deret Fourier x(t), y(t), z(t) =====
+  (() => {
+    const el = i => document.getElementById(i);
+    function paths(txt) {
+      const V = [], L = [], F = [], id = (a) => {const n = parseInt(a); return n < 0 ? V.length + n : n - 1};
+      for (const r of txt.split(/\r?\n/)) {
+        const [k, ...a] = r.trim().split(/\s+/);
+        if (k === 'v') V.push(a.slice(0, 3).map(Number)); else if (k === 'l') L.push(a.map(id)); else if (k === 'f') F.push(a.map(id))
+      }
+      let P = L;
+      if (!L.length) { // dari permukaan: buang diagonal antar bidang yang sebidang
+        const E = new Map();
+        F.forEach(f => {
+          const n = [0, 0, 0]; f.forEach((i, j) => {const a = V[i], b = V[f[(j + 1) % f.length]]; for (let c = 0; c < 3; c++) {const d = (c + 1) % 3, e = (c + 2) % 3; n[c] += (a[d] - b[d]) * (a[e] + b[e])} });
+          const len = Math.hypot(...n) || 1; f.forEach((i, j) => {const q = f[(j + 1) % f.length], key = Math.min(i, q) + ',' + Math.max(i, q); (E.get(key) || E.set(key, []).get(key)).push(n.map(v => v / len))})
+        });
+        const adj = {}; for (const [key, N] of E) {
+          if (N.length === 2 && Math.abs(N[0].reduce((t, v, c) => t + v * N[1][c], 0)) > .999) continue;
+          const [a, b] = key.split(',').map(Number); (adj[a] = adj[a] || new Set).add(b); (adj[b] = adj[b] || new Set).add(a)
+        }
+        P = []; for (; ;) {
+          const keys = Object.keys(adj).filter(k => adj[k].size); if (!keys.length) break;
+          let v = +(keys.find(k => adj[k].size % 2) ?? keys[0]); const p = [v];
+          while (adj[v] && adj[v].size) {const w = adj[v].values().next().value; adj[v].delete(w); adj[w].delete(v); p.push(w); v = w} P.push(p)
+        }
+      }
+      return P.map(p => p.map(i => V[i])).filter(p => p.length > 1 && p.every(Boolean));
+    }
+    // satu lintasan tertutup yang melewati semua rusuk; null bila model tidak tersambung
+    function single(P) {
+      const V = [], ids = new Map(), E = new Map(), id = p => {const k = p.join(); if (!ids.has(k)) {ids.set(k, V.length); V.push(p)} return ids.get(k)};
+      P.forEach(p => p.slice(1).forEach((v, i) => {const a = id(p[i]), b = id(v); if (a !== b) E.set(Math.min(a, b) + ',' + Math.max(a, b), [a, b])}));
+      if (!E.size || E.size > 400) return null;
+      const G = V.map(() => []), dist = (a, b) => Math.hypot(...V[a].map((x, c) => x - V[b][c])); E.forEach(([a, b]) => {G[a].push(b); G[b].push(a)});
+      const short = s => {
+        const d = V.map(() => Infinity), pre = [], done = []; d[s] = 0;
+        for (; ;) {
+          let u = -1; d.forEach((x, i) => {if (!done[i] && x < Infinity && (u < 0 || x < d[u])) u = i}); if (u < 0) return {d, pre}; done[u] = 1;
+          for (const w of G[u]) if (d[u] + dist(u, w) < d[w]) {d[w] = d[u] + dist(u, w); pre[w] = u}
+        }
+      };
+      if (short(0).d.includes(Infinity)) return null;
+      // titik berderajat ganjil dipasangkan lewat jalur terpendek (rusuknya dilewati dua kali)
+      const odd = V.map((_, i) => i).filter(i => G[i].length % 2), sp = Object.fromEntries(odd.map(i => [i, short(i)])), pairs = [], used = new Set;
+      odd.flatMap(a => odd.filter(b => b > a).map(b => [sp[a].d[b], a, b])).sort((x, y) => x[0] - y[0]).forEach(([, a, b]) => {if (!used.has(a) && !used.has(b)) {used.add(a).add(b); pairs.push([a, b])} });
+      const A = G.map(g => g.slice()); for (const [a, b] of pairs) for (let v = b; v !== a; v = sp[a].pre[v]) {const u = sp[a].pre[v]; A[u].push(v); A[v].push(u)}
+      const st = [0], walk = [];
+      while (st.length) {
+        const v = st[st.length - 1], prev = st[st.length - 2]; if (!A[v].length) {walk.push(st.pop()); continue}
+        // pilih rusuk yang paling lurus agar belokannya sedikit
+        const straight = w => prev === undefined ? 0 : V[v].reduce((t, x, c) => t + (x - V[prev][c]) * (V[w][c] - x), 0) / (dist(prev, v) * dist(v, w) || 1);
+        const w = A[v].reduce((m, x) => straight(x) > straight(m) ? x : m); A[v].splice(A[v].indexOf(w), 1); A[w].splice(A[w].indexOf(v), 1); st.push(w)
+      }
+      return walk.map(i => V[i]);
+    }
+    function build(txt) {
+      let P = paths(txt); window.MODELJOBS = [];
+      if (!P.length) {el('mdi').textContent = 'Tidak ada rusuk yang terbaca.'; return draw()}
+      window.MODELPATHS = [];
+      const W = single(P), sel = el('mdm'); sel.options[1].disabled = !W; if (!W) sel.value = 'split';
+      const one = sel.value === 'one'; if (one) P = [W];
+      if (P.length > 24) {el('mdi').textContent = `Model terlalu rumit (${P.length} bagian, batas 24). Pakai model low-poly.`; return draw()}
+      window.MODELPATHS = one ? [] : P; MSEL = MSEL <= P.length ? MSEL : 0;
+      const all = P.flat(), mid = [0, 1, 2].map(c => (Math.min(...all.map(v => v[c])) + Math.max(...all.map(v => v[c]))) / 2);
+      const far = Math.max(...all.map(v => Math.hypot(...v.map((x, c) => x - mid[c]))));
+      const N = Math.max(4, Math.min(100, +el('mdn').value || 24)), M = 720;
+      window.MODELJOBS = P.map(p => {
+        if (Math.hypot(...p[0].map((x, c) => x - p[p.length - 1][c])) > 1e-6) p = p.concat(p.slice(0, -1).reverse()); // bolak-balik agar tertutup
+        const len = p.slice(1).map((v, i) => Math.hypot(...v.map((x, c) => x - p[i][c]))), tot = len.reduce((a, b) => a + b, 0);
+        const S = []; for (let k = 0, i = 0, done = 0; k < M; k++) {const d = tot * k / M; while (d > done + len[i]) done += len[i++]; const u = len[i] ? (d - done) / len[i] : 0; S.push(p[i].map((x, c) => x + (p[i + 1][c] - x) * u - mid[c]))}
+        const series = (c, sign) => {
+          let out = '0'; for (let h = 0; h <= N; h++) {
+            let a = 0, b = 0; S.forEach((q, k) => {const w = 2 * Math.PI * h * k / M; a += q[c] * Math.cos(w); b += q[c] * Math.sin(w)});
+            const g = sign * (h ? 2 : 1) / M; a *= g; b *= g;
+            if (Math.abs(a) > far * .002) out += h ? `+(${a.toFixed(5)})*cos(${h}*t)` : `+(${a.toFixed(5)})`;
+            if (h && Math.abs(b) > far * .002) out += `+(${b.toFixed(5)})*sin(${h}*t)`
+          } return out
+        };
+        return {fx: series(0, 1), h: series(1, 1), fy: series(2, -1), far, N}
+      });
+      el('mdi').textContent = one ? '1 parametric: satu armor stand melewati semua rusuk.' : `${P.length} bagian lintasan. Tiap bagian memakai armor stand sendiri.` + (W ? '' : ' Model ini tidak bisa dijadikan 1 parametric (bagiannya terpisah atau rusuknya terlalu banyak).'); draw(); render();
+    }
+    function gem() {
+      const ring = (r, y) => Array.from({length: 8}, (_, i) => `v ${(r * Math.cos(i * Math.PI / 4)).toFixed(4)} ${y} ${(r * Math.sin(i * Math.PI / 4)).toFixed(4)}`);
+      const o = [...ring(.55, .45), ...ring(1, .1), 'v 0 -1 0'];
+      for (let i = 1; i <= 8; i += 2) {const j = i % 8 + 1; o.push(`l 17 ${i + 8} ${i} ${j} ${j + 8} 17`)}
+      o.push('l 9 10 11 12 13 14 15 16 9', 'l 1 2 3 4 5 6 7 8 1'); return o.join('\n');
+    }
+    const obj = (v, l) => v.map(p => 'v ' + p.join(' ')).concat(l).join('\n');
+    const sq = (y, r = 1) => [[-r, y, -r], [r, y, -r], [r, y, r], [-r, y, r]];
+    const box = ['l 1 2 3 4 1', 'l 5 6 7 8 5', 'l 1 5', 'l 2 6', 'l 3 7', 'l 4 8'];
+    const MODELS = [
+      ['1. Piramida', () => obj([...sq(0), [0, 1.6, 0]], ['l 1 2 3 4 1', 'l 1 5 3', 'l 2 5 4'])],
+      ['2. Kubus', () => obj([...sq(-1), ...sq(1)], box)],
+      ['3. Oktahedron', () => obj([[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], ['l 1 2 3 4 1', 'l 1 5 3 6 1', 'l 2 5 4 6 2'])],
+      ['4. Rumah', () => obj([...sq(0), ...sq(1.2), [0, 2.2, -1], [0, 2.2, 1]], [...box, 'l 5 9 6', 'l 8 10 7', 'l 9 10'])],
+      ['5. Berlian', gem],
+      ['6. Ikosahedron', () => {
+        const f = 1.618034, V = []; for (const a of [-1, 1]) for (const b of [-f, f]) V.push([0, a, b], [a, b, 0], [b, 0, a]);
+        const near = (i, j) => Math.abs(Math.hypot(...V[i].map((x, c) => x - V[j][c])) - 2) < .01, T = [];
+        for (let i = 0; i < 12; i++)for (let j = i + 1; j < 12; j++)for (let k = j + 1; k < 12; k++)if (near(i, j) && near(j, k) && near(i, k)) T.push(`f ${i + 1} ${j + 1} ${k + 1}`); return obj(V, T)
+      }],
+      ['7. Donat (torus)', () => {
+        const V = [], L = [], P = (u, v) => {const R = 2 + .8 * Math.cos(v); V.push([R * Math.cos(u), .8 * Math.sin(v), R * Math.sin(u)].map(x => +x.toFixed(4))); return V.length}, w = 2 * Math.PI;
+        const loop = (n, fn) => {const i = Array.from({length: n}, (_, k) => fn(w * k / n)); L.push('l ' + [...i, i[0]].join(' '))};
+        for (let m = 0; m < 8; m++)loop(16, v => P(w * m / 8, v)); for (const v of [0, w / 4, w / 2, 3 * w / 4]) loop(32, u => P(u, v)); return obj(V, L)
+      }]
+    ];
+    MODELS.forEach(([n], i) => el('mde').add(new Option(n, i)));
+    const nl = document.createElement('label'); nl.hidden = true; nl.innerHTML = 'Detail garis (4–100)<input id="mdn" type="number" min="4" max="100" value="24">';
+    el('N').closest('label').after(nl);
+    let last = null; const load = t => {last = t; setModel(t); build(t)};
+    window.MODEL = {get: () => last, set: load};
+    // ===== kanvas model asli + alat gambar 3D =====
+    const ui = document.createElement('div'); ui.id = 'med'; ui.hidden = true;
+    ui.className = 'pn';
+    ui.innerHTML = `<h2>Area model</h2><div id="mbar">
+<label>Latar<select id="mg"><option value="kotak">Kotak-kotak</option><option value="polos">Polos</option></select></label>
+<label>Zoom<input id="mz" type="range" min="0.3" max="3" step="0.05" value="1"></label>
+<label>Putar tampilan<input id="mr" type="range" min="-180" max="180" value="35"></label>
+<button type="button" id="mfit">Pas</button>
+<label>Alat<select id="mt"><option value="garis">Gambar garis</option><option value="geser">Geser titik</option><option value="hapus">Hapus garis</option></select></label>
+<label>Tinggi Y<input id="my" type="number" min="-6" max="6" value="0" style="width:64px"></label>
+<button type="button" id="mk">+ Kotak</button><button type="button" id="mp">+ Piramida</button><button type="button" id="mu">Urungkan</button><button type="button" id="ms">Unduh .obj</button></div>
+<canvas id="m3" width="800" height="600" aria-label="Area model 3D"></canvas>
+<div id="mparts" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:96px;overflow:auto"></div>
+<p style="font-size:12px;color:var(--mut)">Seret untuk memutar, roda mouse untuk zoom. Klik untuk menggambar di bidang setinggi Y; klik titik terakhir sekali lagi untuk mengakhiri garis. 1 kotak = 1 satuan.</p>`;
+    el('tp').after(ui);
+    const blank = document.createElement('button'); blank.type = 'button'; blank.id = 'mc'; blank.textContent = 'Buat area kosong'; el('mdl').prepend(blank);
+    const css2 = document.createElement('style'); css2.textContent = `#mbar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-bottom:8px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:8px 12px}
+#mbar label{display:flex;gap:6px;align-items:center;margin:0}#mbar select{width:auto;flex:none}#mbar input[type=range]{width:110px}#mbar button{margin:0}
+#m3{display:block;margin:auto;width:min(100%,max(320px,calc((100vh - 240px)*1.333)));touch-action:none;cursor:crosshair;border-radius:6px;box-shadow:0 0 0 1px var(--ln)}`; document.head.append(css2);
+    const cv = el('m3'), cx = cv.getContext('2d'); let S = 45; const cam = {az: 35, el: 30};
+    let E = [], hist = [], from = null, down = null;
+    const same = (a, b) => a && b && a.every((x, i) => Math.abs(x - b[i]) < 1e-6), view = () => mul(RX(cam.el), RY(-cam.az));
+    const pr = p => {const q = ap(view(), p); return [400 + q[0] * S, 300 - q[1] * S]};
+    function render() {
+      const css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v), L = +el('my').value || 0;
+      cx.clearRect(0, 0, 800, 600);
+      const line = (a, b, c, w) => {cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath(); cx.moveTo(...pr(a)); cx.lineTo(...pr(b)); cx.stroke()};
+      if (el('mg').value === 'kotak') for (let i = -5; i <= 5; i++) {line([i, L, -5], [i, L, 5], col('--ln'), 1); line([-5, L, i], [5, L, i], col('--ln'), 1)}
+      cx.font = 'bold 18px system-ui';[['X+', [6, 0, 0], '#d0483e'], ['Y+', [0, 5, 0], '#3a9d4f'], ['Z+', [0, 0, 6], '#2f7fd0']].forEach(([n, a, c]) => {line([0, 0, 0], a, c, 1.5); cx.fillStyle = c; cx.fillText(n, ...pr(a))});
+      const paint = edgeParts();
+      E.forEach(([a, b], i) => {const n = paint[i]; cx.globalAlpha = MSEL && n !== undefined && n !== MSEL - 1 ? .2 : 1; line(a, b, n === undefined ? col('--ac') : colorOf(n), MSEL && n === MSEL - 1 ? 5 : 3)}); cx.globalAlpha = 1;
+      modelChips();
+      cx.fillStyle = col('--ink'); E.flat().forEach(p => {cx.beginPath(); cx.arc(...pr(p), 4, 0, 7); cx.fill()});
+      if (from) {cx.fillStyle = col('--pen'); cx.beginPath(); cx.arc(...pr(from), 8, 0, 7); cx.fill()}
+    }
+    // cocokkan tiap rusuk dengan bagiannya (koordinat dinormalkan agar skala tidak berpengaruh)
+    function edgeKeys(edges) {
+      const all = edges.flat(), mid = [0, 1, 2].map(c => (Math.min(...all.map(v => v[c])) + Math.max(...all.map(v => v[c]))) / 2), far = Math.max(...all.map(v => Math.max(...v.map((x, c) => Math.abs(x - mid[c]))))) || 1;
+      const f = v => v.map((x, c) => Math.round((x - mid[c]) / far * 500)).join();
+      return edges.map(([a, b]) => [f(a), f(b)].sort().join('|'));
+    }
+    function edgeParts() {
+      const P = window.MODELPATHS || []; if (!P.length || !E.length) return [];
+      const edges = [], owner = []; P.forEach((p, n) => p.slice(1).forEach((v, i) => {edges.push([p[i], v]); owner.push(n)}));
+      const map = new Map(edgeKeys(edges).map((k, i) => [k, owner[i]])); return edgeKeys(E).map(k => map.get(k));
+    }
+    // daftar bagian di bawah area model: klik untuk menyorot, kotak warna untuk mengganti warna
+    function modelChips() {
+      const box = el('mparts'), n = (window.MODELPATHS || []).length, key = n + ':' + MSEL + ':' + Array.from({length: n}, (_, i) => colorOf(i)).join();
+      if (box.dataset.key === key || box.contains(document.activeElement) && document.activeElement.type === 'color') return; box.dataset.key = key; box.textContent = '';
+      for (let i = 0; i < (n > 1 ? n : 0); i++) {
+        const chip = document.createElement('span'), color = document.createElement('input'), b = document.createElement('button');
+        chip.className = 'chip' + (MSEL === i + 1 ? ' on' : ''); color.type = 'color'; color.value = colorOf(i); color.setAttribute('aria-label', 'Warna bagian ' + (i + 1)); b.type = 'button'; b.textContent = 'Bagian ' + (i + 1); b.setAttribute('aria-pressed', MSEL === i + 1);
+        color.oninput = () => {PCOL[i] = color.value; render()}; color.onchange = () => {PCOL[i] = color.value; color.blur(); render(); draw()};
+        b.onclick = () => {MSEL = MSEL === i + 1 ? 0 : i + 1; el('epp').value = MSEL; b.blur(); render(); draw()};
+        chip.append(color, b); box.append(chip);
+      }
+    }
+    // rusuk -> teks .obj berisi lintasan panjang, agar bagiannya sesedikit mungkin
+    function toObj() {
+      const V = [], ids = new Map(), id = p => {const k = p.join(); if (!ids.has(k)) {ids.set(k, V.push(p))} return ids.get(k)};
+      const rest = E.map(([a, b]) => [id(a), id(b)]), lines = [];
+      while (rest.length) {
+        const deg = {}; rest.flat().forEach(v => deg[v] = (deg[v] || 0) + 1);
+        let v = +(Object.keys(deg).find(k => deg[k] % 2) ?? rest[0][0]); const path = [v];
+        for (let i; (i = rest.findIndex(e => e.includes(v))) >= 0;) {const [a, b] = rest.splice(i, 1)[0]; v = a === v ? b : a; path.push(v)}
+        lines.push('l ' + path.join(' '))
+      }
+      return obj(V, lines);
+    }
+    const keep = () => {hist.push(JSON.stringify(E)); if (hist.length > 60) hist.shift()};
+    const commit = () => {last = toObj(); render(); build(last)};
+    function add(a, b) {if (!same(a, b) && !E.some(([p, q]) => same(p, a) && same(q, b) || same(p, b) && same(q, a))) E.push([a.slice(), b.slice()])}
+    function setModel(t) {
+      const P = paths(t), all = P.flat(); E = []; hist = []; from = null;
+      if (all.length) {
+        const mid = [0, 1, 2].map(c => (Math.min(...all.map(v => v[c])) + Math.max(...all.map(v => v[c]))) / 2), far = Math.max(...all.map(v => Math.max(...v.map((x, c) => Math.abs(x - mid[c]))))) || 1;
+        const f = v => v.map((x, c) => +((x - mid[c]) * 4 / far).toFixed(4)); P.forEach(p => p.slice(1).forEach((v, i) => add(f(p[i]), f(v))))
+      }
+      render();
+    }
+    const at = e => {const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 800 / r.width, (e.clientY - r.top) * 600 / r.height]};
+    const nearPoint = m => E.flat().find(p => {const q = pr(p); return Math.hypot(q[0] - m[0], q[1] - m[1]) < 14});
+    function onPlane(m) { // titik kisi pada bidang setinggi Y di bawah kursor
+      const M = view(), [x, y, z] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => ap(M, v)), L = +el('my').value || 0;
+      const u = (m[0] - 400) / S - y[0] * L, w = (300 - m[1]) / S - y[1] * L, det = x[0] * z[1] - z[0] * x[1];
+      if (Math.abs(det) < .08) return null;
+      const c = v => Math.max(-5, Math.min(5, Math.round(v)));
+      return [c((u * z[1] - z[0] * w) / det), L, c((x[0] * w - u * x[1]) / det)];
+    }
+    cv.onpointerdown = e => {const m = at(e); down = {m, last: m, moved: false, pt: el('mt').value === 'geser' ? nearPoint(m) : null}; cv.setPointerCapture(e.pointerId)};
+    cv.onpointermove = e => {
+      if (!down) return; const m = at(e); if (!down.moved && Math.hypot(m[0] - down.m[0], m[1] - down.m[1]) < 8) return;
+      if (!down.moved && down.pt) keep(); down.moved = true;
+      if (down.pt) {const n = onPlane(m); if (n) {const old = down.pt.slice(); E.flat().forEach(p => {if (same(p, old)) p.splice(0, 3, ...n)})} }
+      else {cam.az = ((cam.az - (m[0] - down.last[0]) * .4 + 540) % 360) - 180; el('mr').value = cam.az; cam.el = Math.max(-90, Math.min(90, cam.el + (m[1] - down.last[1]) * .4))}
+      down.last = m; render()
+    };
+    cv.onpointercancel = () => down = null;
+    cv.onpointerup = e => {
+      if (!down) return; const d = down; down = null; if (d.moved) {if (d.pt) commit(); return }
+      const m = at(e), tool = el('mt').value;
+      if (tool === 'garis') {
+        const p = nearPoint(m) || (from && Math.hypot(pr(from)[0] - m[0], pr(from)[1] - m[1]) < 14 ? from : onPlane(m)); if (!p) return;
+        if (!from) from = p.slice(); else if (same(from, p)) from = null; else {keep(); add(from, p); from = p.slice(); return commit()}
+      }
+      if (tool === 'hapus') {
+        const i = E.findIndex(([a, b]) => {const p = pr(a), q = pr(b), dx = q[0] - p[0], dy = q[1] - p[1], t = Math.max(0, Math.min(1, ((m[0] - p[0]) * dx + (m[1] - p[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] + t * dx - m[0], p[1] + t * dy - m[1]) < 10});
+        if (i >= 0) {keep(); E.splice(i, 1); return commit()}
+      }
+      render()
+    };
+    function shape(top) {
+      keep(); from = null; const L = Math.max(-5, Math.min(3, +el('my').value || 0)), b = sq(L), t = top ? [0, L + 2, 0] : null;
+      b.forEach((p, i) => {const q = b[(i + 1) % 4]; add(p, q); if (t) add(p, t); else {add(p, [p[0], L + 2, p[2]]); add([p[0], L + 2, p[2]], [q[0], L + 2, q[2]])} }); commit()
+    }
+    el('mk').onclick = () => shape(false); el('mp').onclick = () => shape(true);
+    el('mu').onclick = () => {if (hist.length) {E = JSON.parse(hist.pop()); from = null; commit()} };
+    el('mc').onclick = () => {keep(); E = []; from = null; commit()};
+    el('ms').onclick = () => {const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toObj()])); a.download = 'model_cct.obj'; a.click()};
+    el('my').oninput = () => {from && (from = from.slice()); render()}; el('mt').onchange = () => {from = null; render()};
+    el('mg').onchange = render; el('mz').oninput = () => {S = 45 * +el('mz').value; render()}; el('mr').oninput = () => {cam.az = +el('mr').value; render()};
+    el('mfit').onclick = () => {S = 45; cam.az = 35; cam.el = 30; el('mz').value = 1; el('mr').value = 35; render()};
+    cv.addEventListener('wheel', e => {e.preventDefault(); el('mz').value = +el('mz').value * (e.deltaY < 0 ? 1.1 : 1 / 1.1); el('mz').oninput()}, {passive: false});
+    el('mode') && el('mode').addEventListener('click', render);
+
+    el('mde').onchange = e => load(MODELS[e.target.value][1]());
+    el('mdf').onchange = e => {const f = e.target.files[0]; if (f) f.text().then(load)};
+    el('mdn').onchange = e => {e.target.value = Math.max(4, Math.min(100, Math.round(+e.target.value) || 24)); if (last) build(last)};
+    el('mdm').onchange = () => {el('mdn').value = el('mdm').value === 'one' ? 80 : 24; if (last) build(last)};
+    el('mdn').oninput = e => {if (+e.target.value > 100) e.target.value = 100};
+    const show = () => {
+      const m = el('src').value === 'model'; el('mdl').hidden = !m;
+      ['ex', 'fx', 'fy', 'fz', 'n', 'N'].forEach(i => {const l = el(i).closest('label'); if (l) l.style.display = m ? 'none' : ''});
+      nl.hidden = !m; ui.hidden = !m;
+      if (m) {el('vw').value = '3d'; if (!last) load(MODELS[el('mde').value][1]()); else draw()}
+    };
+    el('src').addEventListener('input', show); el('src').addEventListener('change', show);
+  })();
+</script>
+<script src="lang.js"></script>
+<script src="ai.js"></script>
