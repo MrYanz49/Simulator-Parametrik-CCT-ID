@@ -2,8 +2,8 @@
 (() => {
 const URL_WORKER = 'https://fourier-series.mryanz.workers.dev/';
 const TEKS = {
-  en: {hi: 'Ask me for a shape, e.g. "a 6-petal flower", then ask me to change it.', ph: 'Type a message…', send: 'Send', clear: 'Clear chat', close: 'Close', wait: 'Thinking…', drawn: '✓ Shape applied', bad: 'The AI formula could not be used: ', rate: 'Too many requests. Wait a minute.', fail: 'AI is unavailable right now. Try again later.'},
-  id: {hi: 'Minta bentuk apa saja, mis. "bunga 6 kelopak", lalu minta aku mengubahnya.', ph: 'Tulis pesan…', send: 'Kirim', clear: 'Hapus chat', close: 'Tutup', wait: 'Berpikir…', drawn: '✓ Bentuk diterapkan', bad: 'Rumus dari AI tidak bisa dipakai: ', rate: 'Terlalu sering. Tunggu semenit.', fail: 'AI sedang tidak bisa dipakai. Coba lagi nanti.'},
+  en: {hi: 'Ask me for a shape, e.g. "a 6-petal flower", then ask me to change it.', ph: 'Type a message…', send: 'Send', clear: 'Clear chat', close: 'Close', wait: 'Thinking…', drawn: '✓ Applied, you can edit it manually', bad: 'The AI settings could not be used: ', rate: 'Too many requests. Wait a minute.', fail: 'AI is unavailable right now. Try again later.'},
+  id: {hi: 'Minta bentuk apa saja, mis. "bunga 6 kelopak", lalu minta aku mengubahnya.', ph: 'Tulis pesan…', send: 'Kirim', clear: 'Hapus chat', close: 'Tutup', wait: 'Berpikir…', drawn: '✓ Diterapkan, bisa kamu edit manual', bad: 'Pengaturan dari AI tidak bisa dipakai: ', rate: 'Terlalu sering. Tunggu semenit.', fail: 'AI sedang tidak bisa dipakai. Coba lagi nanti.'},
 };
 const T = k => TEKS[document.documentElement.lang === 'id' ? 'id' : 'en'][k];
 const el = id => document.getElementById(id);
@@ -54,28 +54,38 @@ function render() {
   root.getElementById('close').textContent = T('close');
 }
 
-// rumus yang sedang tampil, dalam format yang dipahami AI
-function current() {
-  if (el('src').value !== 'rumus') return null;
-  const x = el('fx').value, h = el('fy').value.trim(), z = el('fz').value;
-  return {dim: h ? 3 : 2, x, y: h || `-(${z})`, z: h ? z : '', turns: +el('n').value, detail: +el('N').value};
-}
-const int = (v, min, max, def) => Math.min(max, Math.max(min, Math.round(+v) || def));
-function apply(s) {
-  const three = +s.dim === 3, n = int(s.turns, 1, 20, 1);
-  // periksa dulu dengan parser simulator (tanpa eval)
-  for (const src of three ? [s.x, s.y, s.z] : [s.x, s.y]) {
-    const fn = parse(String(src));
-    for (let i = 0; i < 360; i++) if (!Number.isFinite(fn(i / 360 * 2 * Math.PI * n))) throw new Error('infinite value');
+// pengaturan yang boleh dibaca dan diubah AI (sama seperti isi kode simpanan)
+const KEYS = ['src', 'md', 'fx', 'fy', 'fz', 'n', 'N', 'sz', 'pl', 'rx', 'ry', 'rz', 'X', 'Y', 'Z', 'ox', 'oy', 'oz', 'cm', 'en', 'K', 'jp', 'sa', 'ss', 'sv', 'sp', 'sps', 'cp', 'm', 'pt', 'lim', 'vw'];
+const current = () => Object.fromEntries(KEYS.map(k => [k, el(k).type === 'checkbox' ? el(k).checked : el(k).value]));
+// periksa satu nilai; lempar error kalau tidak boleh dipakai
+function check(k, v) {
+  const e = el(k);
+  if (e.type === 'checkbox') return v === true || v === 'true';
+  v = String(v);
+  if (e.tagName === 'SELECT') {
+    if (k === 'm' && /^setblock ~~~ [a-z0-9_:]+$/.test(v)) return el('m').options[1].value = v;
+    if (![...e.options].some(o => o.value === v)) throw new Error(k + ' = ' + v);
+  } else if (e.type === 'number' || e.type === 'range') {
+    if (!Number.isFinite(+v) || v === '') throw new Error(k + ' = ' + v);
+    return String(Math.min(e.max === '' ? Infinity : +e.max, Math.max(e.min === '' ? -Infinity : +e.min, +v)));
   }
-  const fire = (id, type) => el(id).dispatchEvent(new Event(type));
-  el('src').value = 'rumus';
-  el('fx').value = s.x;
-  el('fz').value = three ? s.z : `-(${s.y})`;
-  el('fy').value = three ? s.y : '';
-  el('n').value = n; el('N').value = int(s.detail, 1, 100, 24);
-  if (three) {el('md').value = 'satu'; el('vw').value = '3d'} else el('vw').value = '2d';
-  fire('md', 'input'); fire('src', 'input'); fire('src', 'change'); fire('vw', 'input');
+  if (k === 'en' && !/^[\w .-]{1,32}$/.test(v)) throw new Error('entity name');
+  if (k === 'sa' && !/^[-\d., ]{1,600}$/.test(v)) throw new Error('angles');
+  if ((k === 'fx' || k === 'fz' || (k === 'fy' && v.trim()))) {
+    const fn = parse(v); // parser simulator, tanpa eval
+    for (let i = 0; i < 360; i++) if (!Number.isFinite(fn(i / 360 * 2 * Math.PI))) throw new Error(k + ': infinite value');
+  }
+  return v;
+}
+function apply(set) {
+  // semua diperiksa dulu, supaya tidak ada perubahan setengah jalan
+  const changes = KEYS.filter(k => set[k] !== undefined).map(k => [k, check(k, set[k])]);
+  if (!changes.length) throw new Error('no usable settings');
+  for (const [k, v] of changes) {
+    if (el(k).type === 'checkbox') el(k).checked = v; else el(k).value = v;
+    el(k).dispatchEvent(new Event('input', {bubbles: true})); el(k).dispatchEvent(new Event('change', {bubbles: true}));
+  }
+  const three = el('vw').value === '3d';
   draw();
   // di HP: geser supaya pratinjau berada tepat di bawah judul
   if (innerWidth <= 860) setTimeout(() => {const c = el(three ? 'c3' : 'c'); scrollBy(0, c.getBoundingClientRect().top - document.querySelector('header').offsetHeight - 8)}, 300);
@@ -83,7 +93,7 @@ function apply(s) {
 }
 
 async function ask(messages) {
-  const r = await fetch(URL_WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages, shape: current()})});
+  const r = await fetch(URL_WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages, current: current()})});
   if (!r.ok) throw new Error(r.status === 429 ? T('rate') : T('fail'));
   return r.json();
 }
@@ -95,11 +105,11 @@ async function send() {
   const wait = bubble(T('wait'));
   try {
     let a = await ask(chat.slice(-12)), note = '';
-    if (a.shape) {
-      try {apply(a.shape); note = '\n' + T('drawn')}
+    if (a.set) {
+      try {apply(a.set); note = '\n' + T('drawn')}
       catch (first) { // satu kali minta perbaikan
-        a = await ask([...chat.slice(-12), {role: 'user', content: `Your formula failed (${first.message}): ${JSON.stringify(a.shape)}. Fix it.`}]);
-        try {if (a.shape) {apply(a.shape); note = '\n' + T('drawn')}}
+        a = await ask([...chat.slice(-12), {role: 'user', content: `Your settings failed (${first.message}): ${JSON.stringify(a.set)}. Fix it.`}]);
+        try {if (a.set) {apply(a.set); note = '\n' + T('drawn')}}
         catch (e) {note = '\n' + T('bad') + e.message}
       }
     }
